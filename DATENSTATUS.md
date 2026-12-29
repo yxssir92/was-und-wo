@@ -16,38 +16,38 @@ LIDL: vorhandener Abrufversuch antwortete mit HTTP 401; keine Schutzumgehung, ke
 
 ## Testkorb: automatisch zugeordnete Produkte
 
-Dies sind **Suchergebnisse, keine manuell bestätigten Gleichheiten**. Auch diese Liste kann falsche oder unvollständige Treffer enthalten. Aktuell gültige Treffer: BILLA 26/30, PENNY 11/30. Ein Treffer außerhalb seines Zeitraums wird angezeigt, aber nicht vorgeschlagen.
+Dies sind **Suchergebnisse, keine manuell bestätigten Gleichheiten**. Auch diese Liste kann falsche oder unvollständige Treffer enthalten. Aktuell gültige Treffer: BILLA 27/30, PENNY 11/30. Ein Treffer außerhalb seines Zeitraums wird angezeigt, aber nicht vorgeschlagen.
 
 | Begriff | BILLA | PENNY |
 |---|---|---|
-| Milch | Schärdinger Bergbauern Milch | Bergbauern-Vollmilch |
-| Butter | BILLA Irische Butter | Rama mit Butter ungesalzen (außerhalb Aktionszeitraum) |
+| Milch | Clever Haltbarmilch 0.5% | Bergbauern-Vollmilch |
+| Butter | Clever Österreichische Teebutter | Rama mit Butter ungesalzen (außerhalb Aktionszeitraum) |
 | Bananen | Kein Treffer | Kein Treffer |
 | Eier | Clever Eier aus Bodenhaltung M | 15 frische Eier aus Bodenhaltung (außerhalb Aktionszeitraum) |
-| Brot | BILLA Pita Brot | Steinofenbrot od. Vital+Fit Brot (außerhalb Aktionszeitraum) |
-| Toast | Clever Vollkorn Toast | Butter Toast |
-| Reis | Clever Jasmin Reis | Kein Treffer |
+| Brot | Clever Mischbrot 45% | Landbrot nach Tiroler Art (außerhalb Aktionszeitraum) |
+| Toast | Clever Weizentoast | Butter Toast |
+| Reis | Clever Langkornreis | Kein Treffer |
 | Nudeln | Clever Fusilli | Kein Treffer |
-| Mehl | Clever Mehl Griffig | Kein Treffer |
-| Zucker | Wiener Zucker Würfelzucker | Kein Treffer |
-| Salz | Pink Yeti Himalaya-Salz Fein | Kein Treffer |
+| Mehl | Clever Weizenmehl Glatt | Kein Treffer |
+| Zucker | Clever Feinkristallzucker | Kein Treffer |
+| Salz | Clever Kristallsalz | Kein Treffer |
 | Haferflocken | Clever Haferflocken Zart | Kein Treffer |
 | Joghurt | Clever Joghurt Natur 0.1% | Froop Joghurt |
-| Käse | Clever Cheddar Käse gerieben | Cremiger Weichkäse |
+| Käse | Clever Frischkäse Natur | Cremiger Weichkäse |
 | Gouda | Clever Gouda Scheiben | Gouda* |
 | Mozzarella | Clever Mozzarella | Kein Treffer |
 | Äpfel | Wunderlinge Äpfel | Äpfel |
 | Tomaten | Clever Tomaten | Rispentomaten |
-| Kartoffeln | Kein Treffer | Kein Treffer |
+| Kartoffeln | Wunderlinge Erdäpfel | Kein Treffer |
 | Zwiebeln | Clever Zwiebel Gelb | Zwiebeln gelb (außerhalb Aktionszeitraum) |
 | Karotten | Wunderlinge Karotten | Karotten* |
-| Gurke | BILLA Bio Gurken | Gurke |
+| Gurke | Feldgurken | Gurke |
 | Paprika | Clever Paprika Tricolore/Bicolore | Kein Treffer |
 | Hühnerbrust | Kein Treffer | Kein Treffer |
 | Rindfleisch | Kein Treffer | Kein Treffer |
 | Mineralwasser | Clever Mineralwasser Still | Mineralwasser spritzig |
-| Kaffee | Ja! Natürlich Kaffee Crema Ganze Bohne | Kaffee* |
-| Tee | English Tea Shop Grüner Tee lose | Kein Treffer |
+| Kaffee | Clever Röstkaffee gemahlen | Kaffee* |
+| Tee | J. Hornig Grüntee Jasmin Mit Blüten | Kein Treffer |
 | Olivenöl | Clever Raffiniertes Olivenöl | Kein Treffer |
 | Schokolade | Clever Alpenvollmilch Schokolade | Kein Treffer |
 

@@ -5,7 +5,9 @@ import type { Product } from "./types";
 const RULES: [RegExp, RegExp][] = [
   [/^(vollmilch|haltbarmilch|milch)$/, /(?:^| > )milch(?: > |$)|milchprodukte$/],
   [/^butter$/, /butter|margarine|milchprodukte/],
-  [/^(bananen?|aepfel|apfel|tomaten?|kartoffeln?|zwiebeln?|karotten?|gurken?|paprika)$/, /^obst & gemuese > (?!trockenfruechte)/],
+  [/^(bananen?|aepfel|apfel)$/, /^obst & gemuese > obst(?: > |$)/],
+  [/^(tomaten?|zwiebeln?|karotten?|gurken?|paprika)$/, /^obst & gemuese > gemuese/],
+  [/^(kartoffeln?|erdaepfel)$/, /(?:^| > )kartoffeln(?: > |$)/],
   [/^(eier|ei)$/, /(?:^| > )eier$/],
   [/^(brot|toast)$/, /^brot & gebaeck/],
   [/^reis$/, /(?:^| > )reis(?: > |$)|grundnahrungsmittel/],
@@ -33,5 +35,5 @@ export function matchesCategory(term: string, product: Product): boolean {
 }
 
 export function categorySearch(term: string): boolean {
-  return /^(bio )?(nudeln|pasta)$/.test(normalize(term).trim());
+  return /^(bio )?(nudeln|pasta|kartoffeln?|erdaepfel)$/.test(normalize(term).trim());
 }

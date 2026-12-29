@@ -84,12 +84,6 @@ export function search(term: string, store: StoreData): Scored[] {
   return out;
 }
 
-/** Bevorzugt exakte Treffer ("Milch") vor zusammengesetzten ("Vollmilch"), falls vorhanden. */
-function bestTier(list: Scored[]): Product[] {
-  const exact = list.filter((s) => s.score >= 3);
-  return (exact.length ? exact : list).map((s) => s.product);
-}
-
 /** Häufigste Grundeinheit der Treffer – nur Gleichartiges wird verglichen (€/l nicht mit €/kg). */
 function dominantUnit(lists: Product[][]): BaseUnit | null {
   const count: Record<BaseUnit, number> = { g: 0, ml: 0, stk: 0 };
@@ -137,8 +131,8 @@ export function compareItem(
   for (const m of markets) {
     if (!m.dataKey || !data.has(m.dataKey) || hits.has(m.dataKey)) continue;
     const found = search(item.term, data.get(m.dataKey)!);
-    hits.set(m.dataKey, bestTier(found));
-    activeHits.set(m.dataKey, bestTier(found.filter((s) => priceValid(s.product, now))));
+    hits.set(m.dataKey, found.map((s) => s.product));
+    activeHits.set(m.dataKey, found.filter((s) => priceValid(s.product, now)).map((s) => s.product));
   }
 
   const pinnedStore = item.pinned ? data.get(item.pinned.dataKey) : undefined;

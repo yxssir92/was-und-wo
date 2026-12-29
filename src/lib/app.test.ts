@@ -49,11 +49,17 @@ describe("Suche und Vergleich", () => {
       ["Salz", "Rama ungesalzen", "Kühlwaren > Milchprodukte"],
       ["Salz", "Popcorn Salz", "Süßes & Salziges > Chips & Knabbereien"],
       ["Bananen", "Bananen Chips", "Obst & Gemüse > Trockenfrüchte & Nüsse"],
+      ["Äpfel", "Erdäpfel", "Obst & Gemüse > Gemüse > Kartoffeln"],
       ["Käse", "Börek Spinat Käse", "Brot & Gebäck > Ofenfrisches Gebäck"],
     ]) expect(search(term, store("billa", [product({ name, category })]))).toHaveLength(0);
   });
   it("findet Spaghetti als Nudeln über die Pasta-Kategorie", () => {
     expect(search("Nudeln", store("billa", [product({ name: "Spaghetti", category: "Vorratsschrank > Reis, Pasta & Beilagen > Pasta ungekühlt > Spaghetti" })]))).toHaveLength(1);
+  });
+  it("empfiehlt günstigere Vollmilch auch neben einem teureren exakten Milch-Namen", () => {
+    const c = compareItem(item, markets, data([product({ name: "Bergbauern Milch", price: 157, unitPrice: 157 }), product({ id: "cheap", name: "Clever Haltbar-Vollmilch", price: 94, unitPrice: 94 })], [product({ price: 132, unitPrice: 132 })]), now);
+    expect(c.suggestion).toBe("billa");
+    expect(c.offers.get("billa")?.product.id).toBe("cheap");
   });
   it("begrenzt sich auf ausgewählte Märkte", () => {
     expect(compareItem(item, [markets[0]], data([product()], [product({ price: 99, unitPrice: 99 })]), now).chosen).toBe("billa");
