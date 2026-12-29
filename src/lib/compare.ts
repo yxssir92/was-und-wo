@@ -54,14 +54,14 @@ interface Scored {
   score: number;
 }
 
-/** Alle Produkte, bei denen jedes Suchwort zu einem Wort im Namen passt. */
+/** Wortsuche mit Kategorienfilter; Nudeln werden auch über die Pasta-Kategorie gefunden. */
 export function search(term: string, store: StoreData): Scored[] {
   const tw = termWords(term);
   if (tw.length === 0) return [];
   const out: Scored[] = [];
   for (const p of store.products) {
     if (p.price <= 0 || p.unitPrice <= 0 || !matchesCategory(term, p)) continue;
-    if (categorySearch(term) && (!termWords(term).includes("bio") || p.words.includes("bio"))) {
+    if (categorySearch(term) && (!tw.includes("bio") || p.words.includes("bio"))) {
       out.push({ product: p, score: 3 });
       continue;
     }

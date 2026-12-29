@@ -52,16 +52,6 @@ function normUnit(rawUnit, qty) {
 const euro = (cents) => (cents / 100).toFixed(2).replace(".", ",") + " €";
 
 // --- REWE-Shops (BILLA, PENNY) ---------------------------------------------
-function reweUnitPrice(block, price) {
-  // perStandardizedQuantity = Cent pro basePriceFactor × baseUnit (gesetzlicher Grundpreis des Shops)
-  const v = block?.perStandardizedQuantity;
-  if (!v) return 0;
-  const f = parseFloat(price.basePriceFactor) || 1;
-  const u = (price.baseUnitShort ?? "").toLowerCase();
-  if (u === "g" || u === "ml") return Math.round((v * 1000) / f);
-  return Math.round(v / f); // kg, Liter, Stück …
-}
-
 export function mapRewe(item, baseUrl) {
   if (item.weightArticle || item.weightPieceArticle || item.published === false) return null;
   const p = item.price;
@@ -73,23 +63,19 @@ export function mapRewe(item, baseUrl) {
     !!regular.promotionType || tags.some((t) => /multi|plus\d|\dplus|jo|jö/i.test(t));
   if (isConditional && !standard?.value) return null;
 
-  let price, normal = 0, unitPrice, condition = "";
+  let price, normal = 0, condition = "";
   if (isConditional && standard?.value) {
     price = standard.value;
-    unitPrice = reweUnitPrice(standard, p) || reweUnitPrice(regular, p);
     condition = clean(`${regular.promotionText ?? "Mehrkauf:"} ${euro(regular.value)}`);
   } else {
     price = regular.value;
-    unitPrice = reweUnitPrice(regular, p);
     if (standard?.value && standard.value > regular.value) normal = standard.value;
   }
   const cardHint = tags.some((t) => /jo|joe|jö/i.test(t)) ? "mit jö billiger" : "";
   const pack = normUnit(item.volumeLabelShort, parseFloat(item.amount));
   if (!pack || !Number.isFinite(pack.quantity) || pack.quantity <= 0) return null;
   const { unit, quantity } = pack;
-  if (quantity) {
-    unitPrice = unit === "stk" ? Math.round(price / quantity) : Math.round((price * 1000) / quantity);
-  }
+  const unitPrice = unit === "stk" ? Math.round(price / quantity) : Math.round((price * 1000) / quantity);
   return [
     String(item.sku),
     clean(item.name),
