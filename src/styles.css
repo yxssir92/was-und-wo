@@ -155,3 +155,64 @@
 @media (min-width: 700px) {
   .item.long-name { display: flex; gap: 10px; align-items: center; }
 }
+
+/* Filialbezug, Produktmerkmale, Wege-Abwägung & Überwachung */
+.price-scope {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 550;
+  color: #465b4d;
+  background: #eff4ee;
+  border: 1px solid #d5e2d4;
+  border-radius: 5px;
+  padding: 2px 7px;
+  line-height: 1.4;
+  width: fit-content;
+}
+.market-choice .price-scope { margin-top: 7px; }
+.chosen-summary .price-scope { margin-top: 2px; }
+.split-market-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.attr-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.attr-tag {
+  font-size: 11px;
+  font-weight: 550;
+  color: #2f5c43;
+  background: #eef5ef;
+  border: 1px solid #d3e3d5;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.missing-gap { grid-column: 1 / -1; line-height: 1.6; }
+.tradeoff-box {
+  margin-top: 16px;
+  padding: 14px 15px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #cfe0cb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tradeoff-box strong { font-size: 14px; color: var(--ink); line-height: 1.35; }
+.tradeoff-box p { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.tradeoff-box .small-button { align-self: flex-start; margin-top: 2px; }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #fbf1db;
+  color: #76551f;
+}
+.monitor-heading { margin: 22px 0 6px; font-size: 16px; }
+.monitor-sub { margin-bottom: 12px; }
+.monitor-card { display: flex; flex-direction: column; gap: 6px; border: 1px solid transparent; }
+.monitor-card.has-warning { border-color: #e6d2a4; background: #fffbf1; }
+.monitor-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.monitor-error { display: block; color: #8c4a12; font-weight: 550; }

@@ -27,23 +27,37 @@ test("SPAR: gedruckter Grundpreis verhindert falsche Packungs-/100-g-Preise", ()
   g.comparisonPrice_price = .84; p.masterValues.name3 = "per Stück"; assert.equal(map(p), null);
   p.masterValues.name3 = "1 KG"; Object.assign(g, { comparisonPrice_unit: "KG" });
   assert.equal(mapSpar(p, "4110", "Milchprodukte > Käse", now), null);
+  assert.equal(mapSpar(p, "4110", "Fertiggerichte", now), null);
   p.masterValues.name3 = "500 G"; Object.assign(g, { calculatedPrice: 1.99, basePrice: 1.99, comparisonPrice_price: 3.98 });
   assert.equal(mapSpar(p, "4110", "Milchprodukte > Käse", now)[7], 398);
 });
 const shop = { id: 4110, shopTypeName: "SPAR Supermarkt", location: { address: SPAR_BRANCHES.spar.address, post: "1060", city: "Wien" }, independentMarket: false, pwIsSelectable: true, pwShowPrices: true, pwShowAvailabilities: true };
 const page = (hits = [milk()], totalHits = hits.length, currentPage = 1) => ({ totalHits, hits, paging: { currentPage, pageCount: Math.ceil(totalHits / 1), hitsPerPage: 1 } });
 test("SPAR: vollständige Kategorien und echte Folgeseiten, kein vorgetäuschter Teilabruf", async () => {
-  let calls = 0;
+  let calls = 0; const categories = new Set();
   const rows = await fetchSparCatalog("spar", async (url) => {
     if (url.endsWith("/shops")) return { shop: [shop] };
     calls++;
-    const u = new URL(url); assert.equal(u.searchParams.get("marketId"), "4110");
+    const u = new URL(url); categories.add(u.searchParams.get("filter")); assert.equal(u.searchParams.get("marketId"), "4110");
     const second = u.searchParams.get("page") === "2";
     const p = milk(); if (second) { p.id = "AT123"; p.masterValues.productId = "123"; p.masterValues.slug = "milch-p123"; }
     return page([p], 2, second ? 2 : 1);
   }, now);
-  assert.equal(calls, 22); assert.equal(rows.length, 2);
+  assert.equal(calls, 48); assert.equal(rows.length, 2);
+  assert(rows[0][13].includes("Nudeln & Teigwaren"));
+  for (const slug of ["fruehstueck", "backen", "beilagen", "tiefkuehlprodukte", "fertiggerichte", "essig-oel", "eier", "kaffee", "tee", "obst-gemuese", "brot-gebaeck", "suesses-salziges"]) assert(categories.has("pwCategoryIds:" + slug));
   await assert.rejects(fetchSparCatalog("spar", async (url) => url.endsWith("/shops") ? { shop: [shop] } : page([milk()], 2, 1), now), /unvollständige/);
   await assert.rejects(fetchSparCatalog("spar", async (url) => url.endsWith("/shops") ? { shop: [shop] } : { ...page(), totalHits: 2, paging: { currentPage: 1, pageCount: 1, hitsPerPage: 32 } }, now), /unvollständige/);
   await assert.rejects(fetchSparCatalog("spar", async () => ({ shop: [{ ...shop, independentMarket: true }] }), now), /Referenzfiliale/);
+});
+
+test("SPAR: Kategorienzusammenführung darf widersprüchliche Preise nicht verstecken", async () => {
+  await assert.rejects(fetchSparCatalog("spar", async url => {
+    if (url.endsWith("/shops")) return {shop: [shop]};
+    const p = milk();
+    if (new URL(url).searchParams.get("filter") === "pwCategoryIds:butter") {
+      Object.assign(p.masterValues.geoInformation[0].geoValues, {calculatedPrice:.85,basePrice:.85,comparisonPrice_price:.85});
+    }
+    return page([p]);
+  }, now), /widersprüchlicher Preis/);
 });

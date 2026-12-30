@@ -3,6 +3,11 @@
 
 export type BaseUnit = "g" | "ml" | "stk";
 
+export interface DesiredQuantity {
+  quantity: number;
+  unit: BaseUnit;
+}
+
 /** Ein Produkt so, wie es eine Datenquelle für eine Kette liefert. */
 export interface Product {
   id: string;
@@ -41,12 +46,33 @@ export interface StoreData {
   products: Product[];
 }
 
+/** Kompakte Übersicht einer Quelle aus public/data/index.json (für Lazy-Loading & Überwachung). */
+export interface StoreIndexEntry {
+  store: string;
+  source: string;
+  fetchedAt: Date;
+  count: number;
+  previousCount?: number;
+  validRanges: [string, string][];
+  lastAttemptAt?: Date;
+  lastError?: string;
+}
+
+export interface StoreIndex {
+  generatedAt: Date;
+  stores: Map<string, StoreIndexEntry>;
+}
+
 /** Ein auswählbarer Markt (Kette bzw. Marktformat). */
 export interface Market {
   id: string;
   name: string;
   /** Datei in public/data, oder null wenn keine Daten vorliegen */
   dataKey: string | null;
+  /** Kurze Angabe direkt beim Preis, z. B. Online-Angebot vs. Wiener Referenzfiliale */
+  priceScope?: string;
+  /** Kennzeichnet, ob nur ein Teilsortiment/Kategorieausschnitt erfasst ist */
+  coverage?: "voll" | "teilsortiment";
   /** Hinweis zur Herkunft, z. B. wenn Formate dieselben Daten teilen */
   note?: string;
   color: string;
@@ -54,10 +80,12 @@ export interface Market {
 
 export interface ListItem {
   id: string;
-  /** Was der Nutzer geschrieben hat, z. B. "Milch" */
+  /** Was der Nutzer geschrieben hat, z. B. "Milch" oder "500 g Butter" */
   term: string;
-  /** Packungen; bei vorgeschlagener loser Ware ganze kg. */
+  /** Packungen (oder Multiplikator bei gewünschter Menge); bei loser Ware ganze kg. */
   count: number;
+  /** Optionale gewünschte Einkaufsmenge (alternativ direkt im Text, z. B. "500 g Butter"). */
+  desired?: DesiredQuantity;
   /** Vom Nutzer gezielt gewähltes Produkt (macht den Vergleich genauer) */
   pinned?: { dataKey: string; productId: string };
   /** Vom Nutzer manuell gewählter Markt für dieses Produkt */

@@ -1,4 +1,4 @@
-import type { BaseUnit, Product } from "./types";
+import type { BaseUnit, DesiredQuantity, Product } from "./types";
 
 export function euro(cents: number): string {
   return (cents / 100).toLocaleString("de-AT", { style: "currency", currency: "EUR" });
@@ -12,15 +12,23 @@ export function baseLabel(u: BaseUnit): string {
   return u === "g" ? "kg" : u === "ml" ? "l" : "Stk";
 }
 
-export function quantityLabel(p: Pick<Product, "quantity" | "unit" | "soldByWeight">): string {
-  if (p.soldByWeight) return "Lose Ware · Preisbasis 1 kg";
-  const q = p.quantity;
-  if (p.unit === "g") return q >= 1000 ? `${fmt(q / 1000)} kg` : `${fmt(q)} g`;
-  if (p.unit === "ml") return q >= 1000 ? `${fmt(q / 1000)} l` : `${fmt(q)} ml`;
-  return `${fmt(q)} Stk`;
+export function formatAmount(quantity: number, unit: BaseUnit): string {
+  if (unit === "g") return quantity >= 1000 ? `${fmt(quantity / 1000)} kg` : `${fmt(quantity)} g`;
+  if (unit === "ml") return quantity >= 1000 ? `${fmt(quantity / 1000)} l` : `${fmt(quantity)} ml`;
+  return `${fmt(quantity)} Stk`;
 }
 
-export function purchaseQuantityLabel(p: Product | undefined, count: number): string {
+export function quantityLabel(p: Pick<Product, "quantity" | "unit" | "soldByWeight">): string {
+  if (p.soldByWeight) return "Lose Ware · Preisbasis 1 kg";
+  return formatAmount(p.quantity, p.unit);
+}
+
+export function purchaseQuantityLabel(
+  p: Product | undefined,
+  count: number,
+  desired?: DesiredQuantity | null,
+): string {
+  if (desired) return formatAmount(desired.quantity, desired.unit);
   return p?.soldByWeight ? `${fmt(count)} kg` : `${fmt(count)} ×`;
 }
 

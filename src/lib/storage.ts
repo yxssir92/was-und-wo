@@ -16,6 +16,7 @@ function validItem(item: unknown): item is ListItem {
   const i = item as ListItem;
   return typeof i.id === "string" && typeof i.term === "string" && i.term.trim().length > 0 &&
     Number.isInteger(i.count) && i.count >= 1 && i.count <= 999 &&
+    (i.desired === undefined || (typeof i.desired?.quantity === "number" && Number.isFinite(i.desired.quantity) && i.desired.quantity > 0 && ["g", "ml", "stk"].includes(i.desired.unit))) &&
     (i.checked === undefined || typeof i.checked === "boolean") &&
     (i.marketOverride === undefined || typeof i.marketOverride === "string") &&
     (i.pinned === undefined || (typeof i.pinned?.dataKey === "string" && typeof i.pinned?.productId === "string"));

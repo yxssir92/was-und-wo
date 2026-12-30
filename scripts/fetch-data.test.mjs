@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapRewe, mapBillaPlus, fetchBillaPlusCatalog, getBody } from "./fetch-data.mjs";
+import { mapRewe, mapBillaPlus, fetchBillaPlusCatalog, getBody, summarizeValidRanges, updateIndex } from "./fetch-data.mjs";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 const item = (price, extra = {}) => ({ sku: "1", name: "Milch", amount: "1", volumeLabelShort: "liter", published: true,
   price: { baseUnitShort: "l", basePriceFactor: "1", ...price }, ...extra });
 test("HTTP-Schutz und lange Retry-After-Vorgaben beenden den Abruf ohne weitere Anfragen", async () => {
@@ -71,4 +74,32 @@ test("PLUS: offizieller Abholmarkt wird validiert und auf jeder Katalogseite ver
   await assert.rejects(fetchBillaPlusCatalog(async () => [{ ...branch, subBrand: "Billa" }]), /Referenz-Abholmarkt/);
   await assert.rejects(fetchBillaPlusCatalog(async (url) => url.endsWith("/api/stores") ? [branch] : new URL(url).searchParams.get("page") === "0" ? resultPage(0) : resultPage(500, 502)), /Unvollständiger/);
   await assert.rejects(fetchBillaPlusCatalog(async (url) => url.endsWith("/api/stores") ? [branch] : { results: [], total: 100, offset: 0, count: 0, isTotalTruncated: true }), /Unvollständiger/);
+});
+
+test("JSON-Abrufe erlauben allgemeine Antworttypen, lesen aber weiterhin nur JSON", async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (_, options) => {
+      assert.equal(options.headers.Accept, "application/json, */*");
+      assert(options.signal);
+      return new Response('{"numFound":1}');
+    };
+    assert.deepEqual(await getBody("https://json.example.invalid"), {numFound:1});
+  } finally { globalThis.fetch = original; }
+});
+
+test("Index-Überwachung erfasst Gültigkeitsbereiche, Vorbestand und letzten Fehler", async () => {
+  assert.deepEqual(summarizeValidRanges([["1", "", "", 100, 0, 1000, "ml", 100, "", "", "", "2026-12-30", "2026-12-30"], ["2", "", "", 100, 0, 1000, "ml", 100, "", "", "", "", ""]]), [["", ""], ["2026-12-30", "2026-12-30"]]);
+  const dir = await mkdtemp(path.join(os.tmpdir(), "wasundwo-idx-"));
+  try {
+    await writeFile(path.join(dir, "billa.json"), JSON.stringify({ store: "billa", source: "BILLA", fetchedAt: "2026-12-30T04:00:00.000Z", items: [["1", "Milch", "", 100, 0, 1000, "ml", 100, "", "", "", "", ""]] }));
+    const first = await updateIndex(dir, { billa: { at: "2026-12-30T04:00:00.000Z", error: "" } });
+    assert.equal(first.stores.billa.count, 1);
+    assert.equal(first.stores.billa.lastError, "");
+    const second = await updateIndex(dir, { billa: { at: "2026-12-30T05:00:00.000Z", error: "HTTP 503" } });
+    assert.equal(second.stores.billa.count, 1);
+    assert.equal(second.stores.billa.lastError, "HTTP 503");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

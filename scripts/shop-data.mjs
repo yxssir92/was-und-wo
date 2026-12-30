@@ -2,7 +2,7 @@ import { parsePack } from "./catalog-data.mjs";
 
 const clean = (s) => typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "";
 const cents = (n) => typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
-const pause = () => new Promise((resolve) => setTimeout(resolve, 1000));
+const pause = (ms = 1000) => new Promise((resolve) => setTimeout(resolve, ms));
 const basePrice = (price, pack) => Math.round(price * (pack.unit === "stk" ? 1 : 1000) / pack.quantity);
 function category(labels) {
   const parts = labels.map(clean);
@@ -64,7 +64,7 @@ function euroText(s) {
   const m = /^(\d+),(\d{2})\s*€$/.exec(clean(s));
   return m ? Number(m[1]) * 100 + Number(m[2]) : 0;
 }
-export function mapDm(p) {
+export function mapDm(p, sectionLabel = "Ernährung") {
   const tile = p.tileData, info = tile?.price?.tileInfos?.[0];
   if (typeof info !== "string") return null;
   const pack = parsePack(info.split("(")[0]), price = euroText(tile.price?.price?.current?.value);
@@ -77,21 +77,28 @@ export function mapDm(p) {
       tile.isPharmacy || tile.eyecatchers?.some((e) => /nur online|coupon|kundenkarte/i.test(e.alt ?? "")) ||
       !/^\d+$/.test(String(p.dan ?? "")) || !clean(p.title) || !Array.isArray(categories) || !categories.length ||
       !/^\/p\/d\/\d+\/[a-z0-9-]+$/.test(tile.self ?? "") || !tile.self.startsWith(`/p/d/${p.dan}/`)) return null;
-  return row(p.dan, p.title, p.brandName, price, pack, "https://www.dm.at" + tile.self, ["Ernährung", ...categories]);
+  return row(p.dan, p.title, p.brandName, price, pack, "https://www.dm.at" + tile.self, [sectionLabel, ...categories]);
 }
 export async function fetchDm(getJson) {
-  const base = "https://product-search.services.dmtech.com/at/search/crawl?pageSize=1000&allCategories.id=040000";
-  // shortcut: Crawl-Endpunkt begrenzt auf 1000 Treffer; Preisbänder bei Überschreitung weiter unterteilen.
-  const bands = ["&price.value.to=2", "&price.value.from=2&price.value.to=4", "&price.value.from=4"];
+  // shortcut: Crawl-Endpunkt begrenzt auf 1000 Treffer; Preisbänder je Alltagskategorie halten Antworten darunter.
+  const sections = [
+    { id: "040000", label: "Ernährung", bands: ["&price.value.to=2", "&price.value.from=2&price.value.to=4", "&price.value.from=4"] },
+    { id: "050000", label: "Baby & Kind", bands: ["&price.value.to=3", "&price.value.from=3&price.value.to=8", "&price.value.from=8"] },
+  ];
   const products = new Map(), seen = new Map();
-  for (const band of bands) {
-    await pause();
-    const data = await getJson(base + band);
-    if (!Array.isArray(data.products) || !Number.isInteger(data.count) || data.count !== data.products.length || data.products.length > 1000) throw new Error("Unvollständiger dm-Katalogabruf");
-    for (const p of data.products) {
-      const value = mapDm(p);
-      if (seen.has(p.dan) && JSON.stringify(seen.get(p.dan)) !== JSON.stringify(value)) throw new Error("Widersprüchliche dm-Preisbänder");
-      seen.set(p.dan, value); put(products, value);
+  for (const section of sections) {
+    const base = `https://product-search.services.dmtech.com/at/search/crawl?pageSize=1000&allCategories.id=${section.id}`;
+    for (const band of section.bands) {
+      await pause(1500);
+      const data = await getJson(base + band);
+      if (!Array.isArray(data.products) || !Number.isInteger(data.count) || data.count !== data.products.length || data.products.length > 1000) throw new Error("Unvollständiger dm-Katalogabruf");
+      for (const p of data.products) {
+        const value = mapDm(p, section.label);
+        const prev = seen.get(p.dan);
+        if (prev && value && [3, 5, 6].some((i) => prev[i] !== value[i])) throw new Error("Widersprüchliche dm-Preisbänder");
+        if (value) seen.set(p.dan, value);
+        put(products, value);
+      }
     }
   }
   return [...products.values()];
@@ -113,7 +120,7 @@ export function mapBipa(p, url) {
   if (!pack || !price || p.orderable !== true || !(p.c_availability > 0) || p.c_onlineOnly !== false || p.c_online_only !== false ||
       p.c_minOrderQuantity !== 1 || (p.c_insteadPrice && p.c_insteadPrice !== 0) || p.c_effectivePriceBadges?.length ||
       info?.colorCode !== "S" || info.werbekennzeichen !== "N" || info.loyaltyPointsCost != null ||
-      !/^B3-\d+$/.test(p.productId ?? "") || !clean(p.productName) || !/^ernaehrung-/.test(p.c_category ?? "") ||
+      !/^B3-\d+$/.test(p.productId ?? "") || !clean(p.productName) || !/^(ernaehrung|haushalt|babykind|tier)-/.test(p.c_category ?? "") ||
       !/^https:\/\/www\.bipa\.at\/p\/[a-z0-9-]+\/B3-\d+$/.test(url ?? "") || !url.endsWith("/" + p.productId)) return null;
   const base = /^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|Stk)\s+(\d+[.,]\d{2})$/i.exec(clean(p.c_basePrice));
   const reference = base && parsePack(base[1] + " " + base[2]);
@@ -123,12 +130,18 @@ export function mapBipa(p, url) {
   return row(p.productId, p.productName, p.c_brand, price, pack, url, labels);
 }
 export async function fetchBipa(getText) {
-  const root = await getText("https://www.bipa.at/c/ernaehrung");
-  const urls = links(root, /^\/c\/ernaehrung\/[^?#]+$/);
-  const leaves = urls.filter((u) => !urls.some((other) => other !== u && other.startsWith(u + "/")));
-  if (!leaves.length || leaves.length > 100) throw new Error("BIPA-Kategorien nicht verlässlich ermittelt");
+  const sections = ["ernaehrung", "haushalt", "baby-und-kind", "tier"];
+  const leaves = [];
+  for (const section of sections) {
+    const root = await getText(`https://www.bipa.at/c/${section}`);
+    const urls = links(root, new RegExp(`^/c/${section}/[^?#]+$`));
+    const sectionLeaves = urls.filter((u) => !urls.some((other) => other !== u && other.startsWith(u + "/")));
+    if (!sectionLeaves.length || sectionLeaves.length > 100) throw new Error(`BIPA-Kategorien (${section}) nicht verlässlich ermittelt`);
+    leaves.push(...sectionLeaves);
+    await pause(600);
+  }
   const products = new Map();
-  for (const url of leaves) {
+  for (const url of [...new Set(leaves)]) {
     await pause();
     const html = await getText("https://www.bipa.at" + url);
     const productLinks = links(html, /^\/p\/[a-z0-9-]+\/B3-\d+$/);

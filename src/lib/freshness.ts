@@ -18,8 +18,8 @@ export const FRESHNESS_LABEL: Record<Freshness, string> = {
   veraltet: "veraltet",
 };
 
-/** Veraltete Preise werden angezeigt, aber nicht für den Vorschlag verwendet. */
-export const usableForSuggestion = (f: Freshness) => f !== "veraltet";
+/** Nur aktuelle Preise werden für Vorschläge und manuelle Zuordnungen verwendet. */
+export const usableForSuggestion = (f: Freshness) => f === "aktuell";
 
 export function formatDate(d: Date): string {
   return d.toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" });

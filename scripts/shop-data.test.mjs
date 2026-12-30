@@ -21,23 +21,32 @@ test("dm: österreichischer Einzelpreis, Packung und gedruckter Grundpreis müss
   const p = mapDm(dm); assert.equal(p[3], 155); assert.equal(p[6], "ml"); assert.equal(p[7], 155); assert.match(p[10], /^https:\/\/www.dm.at\//);
   for (const extra of [{ trackingData: { ...dm.tileData.trackingData, currency: "USD" } }, { self: "/p/d/2/milch" }, { price: { ...dm.tileData.price, prefix: "ab 2" } }, { price: { ...dm.tileData.price, tileInfos: ["500 ml (1,55 € je 1 l)"] } }, { eyecatchers: [{ alt: "Nur Online" }] }]) assert.equal(mapDm({ ...dm, tileData: { ...dm.tileData, ...extra } }), null);
 });
-test("BIPA: keine Online-only-, Karten-, Aktions- oder Mehrkaufpreise", () => {
+test("BIPA: keine Online-only-, Karten-, Aktions- oder Mehrkaufpreise; Haushalt, Baby und Tier erlaubt", () => {
   const p = mapBipa(bipa, bipaUrl); assert.equal(p[3], 79); assert.equal(p[5], 300); assert.equal(p[7], 263);
+  assert.ok(mapBipa({ ...bipa, c_category: "haushalt-putzenreinigen" }, bipaUrl));
+  assert.ok(mapBipa({ ...bipa, c_category: "babykind-babynahrung" }, bipaUrl));
+  assert.ok(mapBipa({ ...bipa, c_category: "tier-hund-hundefutter" }, bipaUrl));
+  assert.equal(mapBipa({ ...bipa, c_category: "make-up-lippen" }, bipaUrl), null);
   assert.equal(readBipa(bipaPage([bipa])).length, 1);
   for (const extra of [{ c_onlineOnly: true }, { c_insteadPrice: 1.19 }, { c_minOrderQuantity: 2 }, { c_effectivePriceBadges: ["jö Preis"] }, { orderable: false }, { c_basePrice: "1 l 9,99" }, { c_priceInfo: "invalid" }]) assert.equal(mapBipa({ ...bipa, ...extra }, bipaUrl), null);
   assert.equal(mapBipa(bipa, "https://other.invalid/p/quellwasser/B3-1"), null);
   assert.throws(() => readBipa(bipaPage([bipa], { offset: 24 })));
   assert.throws(() => readBipa(bipaPage([bipa]).replace('"AT"', '"DE"')));
 });
-test("dm-Preisbänder: vollständige Abfrage und konsistente Überschneidungen", async () => {
+test("dm-Preisbänder: vollständige Abfrage (Ernährung & Baby) und konsistente Überschneidungen", async () => {
   const calls = [];
   const out = await fetchDm(async (url) => { calls.push(url); return { count: 1, products: [dm] }; });
-  assert.equal(calls.length, 3); assert.ok(calls.every((url) => url.includes("/at/") && url.includes("040000"))); assert.equal(out.length, 1);
+  assert.equal(calls.length, 6);
+  assert.ok(calls.every((url) => url.includes("/at/") && (url.includes("040000") || url.includes("050000"))));
+  assert.equal(out.length, 1);
   await assert.rejects(fetchDm(async () => ({ count: 1001, products: [dm] })), /Unvollständiger/);
 });
 test("Kategorieimporte stoppen bei fehlenden Seiten statt einen Teilabruf als neu zu speichern", async () => {
   await assert.rejects(fetchMpreis(async (url) => url.endsWith(".at/") ? '<a href="/shop/c/lebensmittel/milch-1">Milch</a>' : Promise.reject(new Error("offline"))), /offline/);
-  await assert.rejects(fetchBipa(async (url) => url.endsWith("/ernaehrung") ? '<a href="/c/ernaehrung/milch">Milch</a>' : Promise.reject(new Error("HTTP 403"))), /403/);
+  await assert.rejects(fetchBipa(async (url) => {
+    for (const s of ["ernaehrung", "haushalt", "baby-und-kind", "tier"]) if (url.endsWith(`/c/${s}`)) return `<a href="/c/${s}/test">Test</a>`;
+    return Promise.reject(new Error("HTTP 403"));
+  }), /403/);
 });
 test("MPREIS folgt auch tieferen verlinkten Kategorien, statt bei den ersten Treffern zu bleiben", async () => {
   const parent = "/shop/c/lebensmittel/milch-1", child = "/shop/c/lebensmittel/milch/haltbar-2";

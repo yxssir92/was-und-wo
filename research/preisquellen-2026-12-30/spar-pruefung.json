@@ -1,0 +1,42 @@
+{
+  "checkedAt": "2026-12-30T13:50:13.760Z",
+  "note": "Nur erste Antwort je Referenzmarkt geprüft; Gesamttreffer sind keine verfügbaren Lebensmittel oder gültigen Preise. hitsPerPage=100 lieferte weiterhin 32.",
+  "markets": {
+    "spar": {
+      "marketId": "4110",
+      "totalHits": 16256,
+      "paging": {
+        "currentPage": 1,
+        "defaultHitsPerPage": 10,
+        "hitsPerPage": 32,
+        "pageCount": 508
+      },
+      "returned": 32,
+      "correctMarket": true
+    },
+    "eurospar": {
+      "marketId": "4131",
+      "totalHits": 16256,
+      "paging": {
+        "currentPage": 1,
+        "defaultHitsPerPage": 10,
+        "hitsPerPage": 32,
+        "pageCount": 508
+      },
+      "returned": 32,
+      "correctMarket": true
+    },
+    "interspar": {
+      "marketId": "8200",
+      "totalHits": 16256,
+      "paging": {
+        "currentPage": 1,
+        "defaultHitsPerPage": 10,
+        "hitsPerPage": 32,
+        "pageCount": 508
+      },
+      "returned": 32,
+      "correctMarket": true
+    }
+  }
+}

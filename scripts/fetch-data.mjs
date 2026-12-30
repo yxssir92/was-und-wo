@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fetchHofer, fetchLidl } from "./catalog-data.mjs";
-import { fetchMpreis, fetchDm, fetchBipa } from "./shop-data.mjs";
+import { fetchDm, fetchBipa } from "./shop-data.mjs";
 import { fetchSparCatalog, SPAR_BRANCHES } from "./format-data.mjs";
 
 const OUT_DIR = path.resolve("public/data");
@@ -22,7 +22,7 @@ export async function getBody(url, format = "json", attempts = 3) {
   if (until > Date.now()) throw new Error(`${origin}: Ratenbegrenzung, nächster Abruf frühestens ${new Date(until).toISOString()}`);
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      const res = await fetch(url, { headers: { Accept: format === "text" ? "text/html" : "application/json" }, signal: AbortSignal.timeout(25000) });
+      const res = await fetch(url, { headers: { Accept: format === "text" ? "text/html" : "application/json, */*" }, signal: AbortSignal.timeout(25000) });
       if (!res.ok) {
         const retryAfter = res.headers.get("retry-after");
         const seconds = /^\d+$/.test(retryAfter ?? "") ? Number(retryAfter) : retryAfter ? (Date.parse(retryAfter) - Date.now()) / 1000 : 0;
@@ -179,22 +179,77 @@ const STORES = {
     source: "PENNY Website (penny.at) – nur online gelistetes Teilsortiment",
     fetch: () => fetchRewe("https://www.penny.at"),
   },
-  hofer: { source: "HOFER Website (hofer.at) – öffentlich gelistetes Teilsortiment mit eindeutiger Packungsgröße", fetch: () => fetchHofer((url) => getBody(url, "text")) },
-  lidl: { source: "LIDL Website (lidl.at) – gelistete Filialangebote, nur einheitliche Regionalpreise und normale Einzelpreise", fetch: () => fetchLidl((url) => getBody(url, "text")) },
-  mpreis: { source: "MPREIS Website – reguläre Standardpreise ohne Filialwahl; Teilsortiment aus öffentlichen Kategorieseiten", fetch: () => fetchMpreis((url) => getBody(url, "text")) },
-  dm: { source: "dm Österreich – öffentlicher at-Katalog, Ernährung mit eindeutiger Packung und Einzelpreis; keine bestätigte Filialverfügbarkeit", fetch: () => fetchDm((url) => getBody(url)) },
-  bipa: { source: "BIPA Österreich – reguläre Ernährungspreise aus öffentlichen Kategorieseiten; Teilsortiment ohne reine Online-/Aktions-/Kartenangebote", fetch: () => fetchBipa((url) => getBody(url, "text")) },
+  hofer: { source: "HOFER Website (hofer.at) – vollständig paginierte öffentliche Produktübersicht, eindeutige Packungsgrößen; Preise nur am Abrufstag freigegeben", fetch: () => fetchHofer((url) => getBody(url, "text")) },
+  lidl: { source: "LIDL Website (lidl.at) – paginierte öffentliche AT-Suche (Lebensmittel, Obst/Gemüse & Haushalt), nur einheitliche Regionalpreise und normale Einzelpreise; gültige Preise nur am Abrufstag freigegeben", fetch: () => fetchLidl((url) => getBody(url)) },
+  dm: { source: "dm Österreich – öffentlicher at-Katalog (Ernährung & Baby/Kind) mit eindeutiger Packung und Einzelpreis; keine bestätigte Filialverfügbarkeit", fetch: () => fetchDm((url) => getBody(url)) },
+  bipa: { source: "BIPA Österreich – reguläre Preise (Ernährung, Haushalt, Baby & Tier) aus öffentlichen Kategorieseiten; Teilsortiment ohne reine Online-/Aktions-/Kartenangebote", fetch: () => fetchBipa((url) => getBody(url, "text")) },
   billapluscatalog: { source: "BILLA Online-Shop mit BILLA-PLUS-Abholmarkt 00-1400 – Referenz Hütteldorfer Straße 112, 1140 Wien; geprüfte Packungs-/Kilopreise nur am Abrufstag für den Vergleich freigegeben; keine Zusage für Regal-, Liefer- oder andere Filialpreise", fetch: () => fetchBillaPlusCatalog() },
   ...Object.fromEntries(Object.entries(SPAR_BRANCHES).map(([format, branch]) => [`${format}catalog`, {
-    source: `${format.toUpperCase()} Produktwelt – lokaler Tagesabruf, Referenzfiliale ${branch.post} Wien, ${branch.address} (Markt ${branch.id}); geprüfte Lebensmittelkategorien, reguläre Packungspreise nur am Quelltag gültig; kein Vollsortiment und keine Zusage für andere Filialen`,
+    source: `${format.toUpperCase()} Produktwelt – lokaler Tagesabruf, Referenzfiliale ${branch.post} Wien, ${branch.address} (Markt ${branch.id}); geprüfte Alltagskategorien, reguläre Packungspreise nur am Quelltag gültig; kein Vollsortiment und keine Zusage für andere Filialen`,
     fetch: () => fetchSparCatalog(format, async (url) => { await sleep(5000); return getBody(url); }),
   }])),
 };
 
+export function summarizeValidRanges(items) {
+  const seen = new Set();
+  const out = [];
+  for (const r of items) {
+    const from = typeof r[11] === "string" ? r[11] : "";
+    const until = typeof r[12] === "string" ? r[12] : "";
+    const key = `${from}|${until}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push([from, until]);
+    }
+  }
+  return out.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+}
+
+export async function updateIndex(outDir = OUT_DIR, attempts = {}) {
+  const indexPath = path.join(outDir, "index.json");
+  let prev = { stores: {} };
+  if (existsSync(indexPath)) {
+    try { prev = JSON.parse(await readFile(indexPath, "utf8")); } catch { /* neu aufbauen */ }
+  }
+  const stores = {};
+  for (const key of Object.keys(STORES)) {
+    const file = path.join(outDir, `${key}.json`);
+    if (!existsSync(file)) continue;
+    try {
+      const data = JSON.parse(await readFile(file, "utf8"));
+      const old = prev.stores?.[key];
+      const attempt = attempts[key];
+      const count = Array.isArray(data.items) ? data.items.length : 0;
+      const changed = old && old.fetchedAt !== data.fetchedAt;
+      stores[key] = {
+        store: key,
+        source: data.source ?? STORES[key].source,
+        fetchedAt: data.fetchedAt,
+        count,
+        previousCount: changed ? old.count : (old?.previousCount ?? count),
+        validRanges: summarizeValidRanges(data.items ?? []),
+        lastAttemptAt: attempt?.at ?? old?.lastAttemptAt ?? data.fetchedAt,
+        lastError: attempt ? (attempt.error ?? "") : (old?.lastError ?? ""),
+      };
+    } catch { /* fehlerhafte Datei ignorieren */ }
+  }
+  const payload = { generatedAt: new Date().toISOString(), stores };
+  await writeFile(indexPath + ".tmp", JSON.stringify(payload));
+  await rename(indexPath + ".tmp", indexPath);
+  return payload;
+}
+
 async function run() {
   await mkdir(OUT_DIR, { recursive: true });
-  const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(STORES);
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--index-only") {
+    const idx = await updateIndex(OUT_DIR);
+    console.log(`✓ index.json aktualisiert (${Object.keys(idx.stores).length} Quellen)`);
+    return;
+  }
+  const wanted = args.length ? args : Object.keys(STORES);
   let failures = 0;
+  const attempts = {};
   for (const key of wanted) {
     const store = STORES[key];
     if (!store) {
@@ -203,19 +258,23 @@ async function run() {
     }
     const file = path.join(OUT_DIR, `${key}.json`);
     const t0 = Date.now();
+    const at = new Date().toISOString();
     try {
       const items = await store.fetch();
       if (items.length === 0) throw new Error("keine Produkte erhalten");
       const payload = { store: key, source: store.source, fetchedAt: new Date().toISOString(), items };
       await writeFile(file + ".tmp", JSON.stringify(payload));
       await rename(file + ".tmp", file);
+      attempts[key] = { at, error: "" };
       console.log(`✓ ${key}: ${items.length} Produkte (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     } catch (e) {
       failures++;
+      attempts[key] = { at, error: String(e.message ?? e).slice(0, 240) };
       const old = existsSync(file) ? JSON.parse(await readFile(file, "utf8")).fetchedAt : "keine";
       console.error(`✗ ${key}: ${e.message} – bisherige Daten bleiben (Stand: ${old})`);
     }
   }
+  await updateIndex(OUT_DIR, attempts);
   if (failures === wanted.length) process.exitCode = 1;
 }
 

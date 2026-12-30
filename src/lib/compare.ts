@@ -1,14 +1,14 @@
-import { categorySearch, matchesCategory } from "./categories";
+import { categorySearch, matchesCategory, parseMilkQuery } from "./categories";
 import { freshness, usableForSuggestion, type Freshness } from "./freshness";
-import { termWords, wordScore } from "./text";
-import type { BaseUnit, ListItem, Market, Product, StoreData } from "./types";
+import { parseDesiredQuery, termWords, wordScore } from "./text";
+import type { BaseUnit, DesiredQuantity, ListItem, Market, Product, StoreData } from "./types";
 
 /**
  * Wie verlässlich ist der Vergleich eines Angebots?
  *  gewaehlt        – das vom Nutzer gezielt gewählte Produkt
  *  identisch       – dasselbe Produkt in derselben Packungsgröße
- *  andere-packung  – dasselbe Produkt, andere Packungsgröße (Vergleich über Grundpreis)
- *  aehnlich        – automatisch zum Suchbegriff gefunden; verschiedene Produkte werden nach Grundpreis verglichen
+ *  andere-packung  – dasselbe Produkt, andere Packungsgröße (Vergleich über Grundpreis oder Einkaufsmenge)
+ *  aehnlich        – automatisch zum Suchbegriff gefunden; verschiedene Produkte werden verglichen
  *  alternative     – für ein gezielt gewähltes Produkt gibt es hier nichts Gleiches, nur etwas Ähnliches
  */
 export type MatchStatus = "gewaehlt" | "identisch" | "andere-packung" | "aehnlich" | "alternative";
@@ -27,7 +27,15 @@ export interface Offer {
   status: MatchStatus;
   freshness: Freshness;
   fetchedAt: Date;
-  /** weitere passende Produkte dieses Markts, nach Grundpreis sortiert */
+  /** Anzahl der nötigen Packungen (bei loser Ware 1) */
+  packsNeeded: number;
+  /** Tatsächliche Einkaufskosten in Cent für die gewünschte Menge / Anzahl */
+  purchaseTotal: number;
+  /** Tatsächlich gekaufte Menge in g / ml / Stk */
+  boughtQuantity: number;
+  /** Falls im selben Markt eine größere Packung einen niedrigeren Grundpreis hat, für diese Menge aber teurer wäre */
+  lowerUnitPriceAlternative?: Product;
+  /** weitere passende Produkte dieses Markts, nach Vergleichskriterium sortiert */
   alternatives: Product[];
 }
 
@@ -35,12 +43,16 @@ export type MissingReason = "keine-daten" | "nicht-gefunden";
 
 export interface ItemComparison {
   item: ListItem;
+  /** Bereinigter Suchbegriff (ohne erkannte Mengenangabe wie "500 g") */
+  searchTerm: string;
+  /** Gewünschte Gesamteinkaufsmenge, falls angegeben (z. B. 500 g oder 1 l) */
+  desiredQuantity: DesiredQuantity | null;
   unit: BaseUnit | null;
   offers: Map<string, Offer>;
   missing: Map<string, MissingReason>;
-  /** günstigster Markt (nur aus aktuellen/älteren, vergleichbaren Preisen) */
+  /** günstigster Markt (nur aus aktuellen, vergleichbaren Preisen) */
   suggestion: string | null;
-  /** weitere Märkte mit exakt gleichem Grundpreis wie der Vorschlag */
+  /** weitere Märkte mit exakt gleichem Vergleichswert wie der Vorschlag */
   tiedWith: string[];
   /** tatsächlich verwendeter Markt: manuelle Wahl oder Vorschlag */
   chosen: string | null;
@@ -54,14 +66,36 @@ interface Scored {
   score: number;
 }
 
-/** Wortsuche mit Kategorienfilter; Nudeln werden auch über die Pasta-Kategorie gefunden. */
+/** Wortsuche mit Kategorienfilter und Attributprüfung (z. B. Milch: Fettgehalt, frisch/haltbar, Bio). */
 export function search(term: string, store: StoreData): Scored[] {
-  const tw = termWords(term);
-  if (tw.length === 0) return [];
+  const { searchTerm } = parseDesiredQuery(term);
+  const mq = parseMilkQuery(searchTerm);
+  const tw = mq ? mq.extraWords : termWords(searchTerm);
+  if (!mq && tw.length === 0) return [];
   const out: Scored[] = [];
   for (const p of store.products) {
-    if (p.price <= 0 || p.unitPrice <= 0 || !matchesCategory(term, p)) continue;
-    if (categorySearch(term) && (!tw.includes("bio") || p.words.includes("bio"))) {
+    if (p.price <= 0 || p.unitPrice <= 0 || !matchesCategory(searchTerm, p)) continue;
+    if (mq) {
+      if (tw.length === 0) {
+        out.push({ product: p, score: 3 });
+        continue;
+      }
+      // Zusätzliche Marken-/Sortenwörter wie "Nöm" oder "Heumilch" prüfen
+      let min = 3;
+      for (const t of tw) {
+        let best = 0;
+        for (const w of p.words) {
+          const s = wordScore(t, w);
+          if (s > best) best = s;
+          if (best === 3) break;
+        }
+        if (best === 0) { min = 0; break; }
+        if (best < min) min = best;
+      }
+      if (min > 0) out.push({ product: p, score: min });
+      continue;
+    }
+    if (categorySearch(searchTerm) && (!tw.includes("bio") || p.words.includes("bio"))) {
       out.push({ product: p, score: 3 });
       continue;
     }
@@ -99,6 +133,44 @@ function dominantUnit(lists: Product[][]): BaseUnit | null {
 
 const byUnitPrice = (a: Product, b: Product) => a.unitPrice - b.unitPrice || a.price - b.price;
 
+/** Berechnet Packungsanzahl und Einkaufskosten für eine gewünschte Menge (oder Stückzahl). */
+export function purchaseCost(
+  product: Product,
+  count: number,
+  desiredQuantity: DesiredQuantity | null,
+): { packsNeeded: number; purchaseTotal: number; boughtQuantity: number } {
+  const mult = Math.max(1, count);
+  if (desiredQuantity && product.unit === desiredQuantity.unit) {
+    if (product.soldByWeight) {
+      return {
+        packsNeeded: 1,
+        purchaseTotal: Math.round((desiredQuantity.quantity / 1000) * product.price),
+        boughtQuantity: desiredQuantity.quantity,
+      };
+    }
+    const packsNeeded = Math.max(1, Math.ceil(desiredQuantity.quantity / product.quantity));
+    return {
+      packsNeeded,
+      purchaseTotal: packsNeeded * product.price,
+      boughtQuantity: packsNeeded * product.quantity,
+    };
+  }
+  return {
+    packsNeeded: mult,
+    purchaseTotal: product.price * mult,
+    boughtQuantity: product.quantity * mult,
+  };
+}
+
+function compareProducts(a: Product, b: Product, count: number, desired: DesiredQuantity | null): number {
+  if (desired && a.unit === desired.unit && b.unit === desired.unit) {
+    const ca = purchaseCost(a, count, desired);
+    const cb = purchaseCost(b, count, desired);
+    return ca.purchaseTotal - cb.purchaseTotal || a.unitPrice - b.unitPrice || ca.boughtQuantity - cb.boughtQuantity;
+  }
+  return byUnitPrice(a, b);
+}
+
 // ---------------------------------------------------------------------------
 // "Gleiches Produkt" in einem anderen Markt finden
 
@@ -124,13 +196,18 @@ export function compareItem(
 ): ItemComparison {
   const offers = new Map<string, Offer>();
   const missing = new Map<string, MissingReason>();
+  const parsed = parseDesiredQuery(item.term);
+  const baseDesired = item.desired ?? parsed.desired;
+  const desiredQuantity: DesiredQuantity | null = baseDesired
+    ? { quantity: Math.round(baseDesired.quantity * Math.max(1, item.count) * 100) / 100, unit: baseDesired.unit }
+    : null;
 
-  // Treffer je Datenquelle (Billa und Billa Plus teilen sich dieselbe Quelle)
+  // Treffer je Datenquelle
   const hits = new Map<string, Product[]>();
   const activeHits = new Map<string, Product[]>();
   for (const m of markets) {
     if (!m.dataKey || !data.has(m.dataKey) || hits.has(m.dataKey)) continue;
-    const found = search(item.term, data.get(m.dataKey)!);
+    const found = search(parsed.searchTerm, data.get(m.dataKey)!);
     hits.set(m.dataKey, found.map((s) => s.product));
     activeHits.set(m.dataKey, found.filter((s) => priceValid(s.product, now)).map((s) => s.product));
   }
@@ -138,7 +215,16 @@ export function compareItem(
   const pinnedStore = item.pinned ? data.get(item.pinned.dataKey) : undefined;
   const pinnedProduct = pinnedStore?.products.find((p) => p.id === item.pinned!.productId);
 
-  const unit: BaseUnit | null = pinnedProduct?.unit ?? dominantUnit([...activeHits.values()]) ?? dominantUnit([...hits.values()]);
+  const hasDesiredUnit = desiredQuantity
+    ? [...activeHits.values(), ...hits.values()].some((list) => list.some((p) => p.unit === desiredQuantity.unit))
+    : false;
+  const unit: BaseUnit | null =
+    pinnedProduct?.unit ??
+    (hasDesiredUnit && desiredQuantity ? desiredQuantity.unit : null) ??
+    dominantUnit([...activeHits.values()]) ??
+    dominantUnit([...hits.values()]);
+
+  const activeDesired = desiredQuantity && unit === desiredQuantity.unit ? desiredQuantity : null;
 
   for (const m of markets) {
     const store = m.dataKey ? data.get(m.dataKey) : undefined;
@@ -147,7 +233,9 @@ export function compareItem(
       continue;
     }
     const f = freshness(store.fetchedAt, now);
-    const candidates = (activeHits.get(store.key)?.length ? activeHits.get(store.key)! : hits.get(store.key) ?? []).filter((p) => !unit || p.unit === unit).sort(byUnitPrice);
+    const candidates = (activeHits.get(store.key)?.length ? activeHits.get(store.key)! : hits.get(store.key) ?? [])
+      .filter((p) => !unit || p.unit === unit)
+      .sort((a, b) => compareProducts(a, b, item.count, activeDesired));
 
     let product: Product | undefined;
     let status: MatchStatus = "aehnlich";
@@ -174,35 +262,59 @@ export function compareItem(
       missing.set(m.id, "nicht-gefunden");
       continue;
     }
+    const cost = purchaseCost(product, item.count, activeDesired);
+    const lowerUnitPriceAlternative = activeDesired
+      ? candidates.find((c) => c.id !== product!.id && priceValid(c, now) && c.unitPrice < product!.unitPrice)
+      : undefined;
+
     offers.set(m.id, {
       market: m,
       product,
       status,
       freshness: f,
       fetchedAt: store.fetchedAt,
+      ...cost,
+      lowerUnitPriceAlternative,
       alternatives: candidates.filter((p) => p.id !== product!.id).slice(0, 30),
     });
   }
 
-  // Vorschlag: niedrigster Grundpreis unter den vergleichbaren, nicht veralteten Angeboten
+  // Vorschlag: günstigster Einkauf für die gewünschte Menge (sonst niedrigster Grundpreis) unter aktuellen Angeboten
   const eligible = [...offers.values()].filter(
     (o) => usableForSuggestion(o.freshness) && priceValid(o.product, now) && (!pinnedProduct || o.status !== "alternative"),
   );
-  eligible.sort((a, b) => byUnitPrice(a.product, b.product));
+  eligible.sort((a, b) => compareProducts(a.product, b.product, item.count, activeDesired));
   const top = eligible[0];
   const suggestion = top?.market.id ?? null;
   const tiedWith = top
-    ? eligible.slice(1).filter((o) => o.product.unitPrice === top.product.unitPrice).map((o) => o.market.id)
+    ? eligible
+        .slice(1)
+        .filter((o) =>
+          activeDesired
+            ? o.purchaseTotal === top.purchaseTotal
+            : o.product.unitPrice === top.product.unitPrice,
+        )
+        .map((o) => o.market.id)
     : [];
 
   const manual = item.marketOverride ? offers.get(item.marketOverride) : undefined;
   const override = manual && usableForSuggestion(manual.freshness) && priceValid(manual.product, now) ? manual.market.id : null;
 
-  return { item, unit, offers, missing, suggestion, tiedWith, chosen: override ?? suggestion };
+  return {
+    item,
+    searchTerm: parsed.searchTerm,
+    desiredQuantity: activeDesired,
+    unit,
+    offers,
+    missing,
+    suggestion,
+    tiedWith,
+    chosen: override ?? suggestion,
+  };
 }
 
 // ---------------------------------------------------------------------------
-// Aufteilung der Liste auf Märkte
+// Aufteilung der Liste auf Märkte & Abwägung „Alles bei einem Markt“
 
 export interface SplitGroup {
   market: Market;
@@ -227,10 +339,80 @@ export function splitList(comparisons: ItemComparison[], markets: Market[]): Spl
     }
     const g = groups.find((x) => x.market.id === offer.market.id);
     if (!g) { unassigned.push(c); continue; }
-    const total = offer.product.price * Math.max(1, c.item.count);
+    const total = offer.purchaseTotal;
     g.entries.push({ comparison: c, offer, total });
     g.total += total;
   }
   const used = groups.filter((g) => g.entries.length > 0);
   return { groups: used, unassigned, total: used.reduce((s, g) => s + g.total, 0) };
+}
+
+export interface SingleMarketOption {
+  market: Market;
+  total: number;
+  /** Mehrkosten gegenüber dem aufgeteilten Einkauf (kann 0 oder negativ sein, wenn Nutzer manuell teurer gewählt hat) */
+  extraCost: number;
+  coveredCount: number;
+  totalAssigned: number;
+  missingTerms: string[];
+}
+
+export interface SingleMarketSummary {
+  assignedCount: number;
+  /** Günstigster einzelner Markt, der alle zugeordneten Artikel abdeckt */
+  bestFull: SingleMarketOption | null;
+  allFull: SingleMarketOption[];
+  /** Falls kein einzelner Markt alle Artikel abdeckt: der Markt mit der höchsten Abdeckung */
+  bestPartial: SingleMarketOption | null;
+}
+
+/**
+ * Vergleicht den aufgeteilten Einkauf mit der Alternative „Alles bei nur einem Markt“,
+ * damit Nutzer Ersparnis gegen zusätzliche Wege abwägen können.
+ */
+export function analyzeSingleMarketOptions(
+  comparisons: ItemComparison[],
+  markets: Market[],
+  split: Split,
+  now: Date = new Date(),
+): SingleMarketSummary {
+  const assigned = comparisons.filter((c) => c.chosen && c.offers.has(c.chosen));
+  if (!assigned.length) return { assignedCount: 0, bestFull: null, allFull: [], bestPartial: null };
+
+  const options: SingleMarketOption[] = [];
+  for (const market of markets) {
+    let total = 0;
+    let coveredCount = 0;
+    const missingTerms: string[] = [];
+    for (const c of assigned) {
+      const offer = c.offers.get(market.id);
+      const valid = offer && usableForSuggestion(offer.freshness) && priceValid(offer.product, now) && (!c.item.pinned || offer.status !== "alternative");
+      if (valid) {
+        coveredCount++;
+        total += offer.purchaseTotal;
+      } else {
+        missingTerms.push(c.item.term);
+      }
+    }
+    if (coveredCount > 0) {
+      options.push({
+        market,
+        total,
+        extraCost: total - split.total,
+        coveredCount,
+        totalAssigned: assigned.length,
+        missingTerms,
+      });
+    }
+  }
+
+  const allFull = options.filter((o) => o.coveredCount === assigned.length).sort((a, b) => a.total - b.total);
+  const partials = options.filter((o) => o.coveredCount < assigned.length).sort((a, b) => b.coveredCount - a.coveredCount || a.total - b.total);
+
+  return {
+    assignedCount: assigned.length,
+    bestFull: allFull[0] ?? null,
+    allFull,
+    bestPartial: partials[0] ?? null,
+  };
 }

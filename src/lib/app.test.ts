@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compareItem, findSameProduct, search, splitList, priceValid } from "./compare";
-import { parseStoreFile } from "./data";
+import { analyzeSingleMarketOptions, compareItem, findSameProduct, priceValid, search, splitList } from "./compare";
+import { productAttributeTags } from "./categories";
+import { countDropPercent, indexHasValidPrices, parseStoreFile, parseStoreIndex } from "./data";
 import { freshness } from "./freshness";
+import { missingOfferMessage } from "./markets";
 import { loadState, saveState } from "./storage";
-import { words } from "./text";
+import { parseDesiredQuery, words } from "./text";
 import { purchaseQuantityLabel, quantityLabel } from "./format";
 import type { Product, StoreData, Market, ListItem } from "./types";
 
@@ -30,6 +32,10 @@ describe("Suche und Vergleich", () => {
   it("akzeptiert die Kaffee-Endkategorie neuer Shops, weiterhin keinen trinkfertigen Kaffee", () => {
     expect(search("Kaffee", store("dm", [product({ name: "Gemahlener Kaffee", category: "Ernährung > Kaffee" })]))).toHaveLength(1);
     expect(search("Kaffee", store("dm", [product({ name: "Trinkfertiger Kaffee", category: "Kaffee > Trinkfertiger Kaffee" })]))).toHaveLength(0);
+  });
+  it("findet Olivenöl aus der erweiterten SPAR-Kategorie, keine Sauce mit Olivenöl", () => {
+    expect(search("Olivenöl", store("sparcatalog", [product({name:"Natives Olivenöl",category:"Essig & Öl"})]))).toHaveLength(1);
+    expect(search("Olivenöl", store("sparcatalog", [product({name:"Pesto mit Olivenöl",category:"Essig & Öl"})]))).toHaveLength(0);
   });
   it("findet Vollmilch, aber keine Milchschokolade", () => {
     const found = search("Milch", store("billa", [product(), product({ id: "choc", name: "Milchschokolade" })]));
@@ -125,6 +131,17 @@ describe("Suche und Vergleich", () => {
     expect(c.chosen).toBe("billa");
     expect(c.offers.get("penny")?.freshness).toBe("veraltet");
   });
+  it("verwendet ältere Preise weder automatisch noch über eine manuelle Zuordnung", () => {
+    const d = data([product()], [product({price:99,unitPrice:99})]);
+    d.get("penny")!.fetchedAt = new Date(now.getTime() - 49 * 36e5);
+    for (const marketOverride of [undefined, "penny"]) {
+      const c = compareItem({...item,marketOverride},markets,d,now);
+      expect(c.chosen).toBe("billa");
+      expect(splitList([c],markets).total).toBe(300);
+    }
+    d.get("billa")!.fetchedAt = new Date(now.getTime() - 49 * 36e5);
+    expect(compareItem(item,markets,d,now).chosen).toBeNull();
+  });
   it("schließt abgelaufene und zukünftige Aktionen aus", () => {
     const c = compareItem(item, markets, data([product({ validUntil: "2026-12-28" })], [product({ validFrom: "2026-12-30" })]), now);
     expect(c.suggestion).toBeNull();
@@ -152,6 +169,62 @@ describe("Suche und Vergleich", () => {
     const split = splitList([c], markets);
     expect(split.groups).toHaveLength(0);
     expect(split.unassigned).toHaveLength(1);
+  });
+  it("berücksichtigt Milch-Merkmale: Fettgehalt, Frisch-/Haltbarmilch, Bio und Laktosefrei", () => {
+    const milks = [
+      product({ id: "frisch35", name: "Vollmilch länger frisch 3,5% Fett" }),
+      product({ id: "haltbar15", name: "Haltbare Fettarme Milch 1,5% Fett" }),
+      product({ id: "biofrisch35", name: "Bio-Vollmilch länger frisch 3,5 % Fett" }),
+      product({ id: "lfree", name: "L-Free Milch 1,5% Fett länger frisch" }),
+    ];
+    const st = store("billa", milks);
+    expect(search("Milch 3,5%", st).map((s) => s.product.id)).toEqual(["frisch35", "biofrisch35"]);
+    expect(search("Haltbarmilch 1,5%", st).map((s) => s.product.id)).toEqual(["haltbar15"]);
+    expect(search("Bio Frischmilch 3,5%", st).map((s) => s.product.id)).toEqual(["biofrisch35"]);
+    expect(search("Milch laktosefrei", st).map((s) => s.product.id)).toEqual(["lfree"]);
+    expect(productAttributeTags(milks[2])).toEqual(["Bio", "Länger frisch", "3,5 % Fett"]);
+  });
+  it("vergleicht Packungsgrößen anhand der gewünschten Einkaufsmenge statt blind nach Kilopreis", () => {
+    expect(parseDesiredQuery("500 g Butter")).toEqual({ searchTerm: "Butter", desired: { quantity: 500, unit: "g" } });
+    expect(parseDesiredQuery("Bio Vollmilch 3,5% 1 l")).toEqual({ searchTerm: "Bio Vollmilch 3,5%", desired: { quantity: 1000, unit: "ml" } });
+    const butter250 = product({ id: "b250", name: "Teebutter", category: "Milchprodukte > Butter", unit: "g", quantity: 250, price: 219, unitPrice: 876 });
+    const butter1kg = product({ id: "b1000", name: "Großpackung Butter", category: "Milchprodukte > Butter", unit: "g", quantity: 1000, price: 799, unitPrice: 799 });
+    const c = compareItem({ id: "b", term: "500 g Butter", count: 1 }, markets, data([butter250, butter1kg], [butter1kg]), now);
+    expect(c.suggestion).toBe("billa");
+    expect(c.offers.get("billa")?.product.id).toBe("b250");
+    expect(c.offers.get("billa")?.packsNeeded).toBe(2);
+    expect(c.offers.get("billa")?.purchaseTotal).toBe(438);
+    expect(c.offers.get("billa")?.lowerUnitPriceAlternative?.id).toBe("b1000");
+    expect(c.offers.get("penny")?.purchaseTotal).toBe(799);
+    expect(splitList([c], markets).total).toBe(438);
+  });
+  it("berechnet Mehrkosten für Alles-bei-einem-Markt ehrlich", () => {
+    const milkB = product({ id: "mb", name: "Vollmilch", price: 120, unitPrice: 120 });
+    const milkP = product({ id: "mp", name: "Vollmilch", price: 150, unitPrice: 150 });
+    const butterB = product({ id: "bb", name: "Teebutter", category: "Milchprodukte > Butter", unit: "g", quantity: 250, price: 260, unitPrice: 1040 });
+    const butterP = product({ id: "bp", name: "Teebutter", category: "Milchprodukte > Butter", unit: "g", quantity: 250, price: 200, unitPrice: 800 });
+    const d = data([milkB, butterB], [milkP, butterP]);
+    const c1 = compareItem({ id: "1", term: "Milch", count: 1 }, markets, d, now);
+    const c2 = compareItem({ id: "2", term: "Butter", count: 1 }, markets, d, now);
+    const sp = splitList([c1, c2], markets);
+    expect(sp.total).toBe(320); // Milch Billa (120) + Butter Penny (200)
+    const sm = analyzeSingleMarketOptions([c1, c2], markets, sp, now);
+    expect(sm.bestFull?.market.id).toBe("penny");
+    expect(sm.bestFull?.total).toBe(350);
+    expect(sm.bestFull?.extraCost).toBe(30);
+  });
+  it("unterscheidet fehlende Preisdaten klar von nicht erhältlich und prüft Index-Überwachung", () => {
+    expect(missingOfferMessage({ id: "hofer", name: "HOFER", dataKey: "hofer", coverage: "teilsortiment", color: "blue" }, "nicht-gefunden")).toContain("Teilsortiment");
+    const idx = parseStoreIndex({
+      generatedAt: now.toISOString(),
+      stores: {
+        billa: { store: "billa", source: "BILLA", fetchedAt: now.toISOString(), count: 60, previousCount: 100, validRanges: [["2026-12-29", "2026-12-29"]], lastError: "" },
+      },
+    });
+    const entry = idx.stores.get("billa")!;
+    expect(indexHasValidPrices(entry, now)).toBe(true);
+    expect(indexHasValidPrices(entry, new Date("2026-12-30T12:00:00Z"))).toBe(false);
+    expect(countDropPercent(entry)).toBe(40);
   });
 });
 
