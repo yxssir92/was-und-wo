@@ -1,3 +1,5 @@
+**Spätere Ergänzung am selben Tag:** [SPAR-Produktwelt mit drei getrennten Wiener Referenzfilialen und PLUS-Abholshopkatalog](PRODUKTWELT_2026-12-30.md). Die nachfolgende Tabelle dokumentiert den vorherigen Shopimport.
+
 # Aktuelle Händlerquellen und tägliche Aktualisierung
 
 ## Erfolgreiche lokale Abrufe am 30.12.2026

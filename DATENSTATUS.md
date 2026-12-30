@@ -1,3 +1,5 @@
+**Aktuell: SPAR-Produktwelt und PLUS-Abholshop vom 30.12.2026:** [Getrennte Wiener Referenzfilialen, Tagespreise und Prüfungen](PRODUKTWELT_2026-12-30.md). Die älteren Flugblatt-/Shopberichte bleiben als historische Prüfstände erhalten.
+
 **Aktueller Shopimport vom 30.12.2026:** [MPREIS, dm und BIPA direkt angebunden; täglicher Ablauf und Grenzen](DIREKTIMPORT_2026-12-30.md). Die nachfolgenden Abschnitte dokumentieren frühere Prüfstände.
 
 **Neuer Prüfstand vom 30.12.2026:** Vier automatische Wiener Flugblatt-Teilimporte stehen in [Automatische Preise](AUTOMATISCHE_PREISE.md). Der [GitHub-Quellenabgleich](GITHUB_DATENPRUEFUNG.md) dokumentiert die zusätzlich aufgenommenen Händler und die Grenzen der Heiße-Preise-Daten. Dieser ältere Bericht bleibt als historischer Prüfstand erhalten.

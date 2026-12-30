@@ -13,7 +13,7 @@ const fixtures: Record<string, unknown[][]> = {
 };
 const snapshots = Object.entries(fixtures).map(([store, items]) => parseStoreFile({ store, source: "Testdaten Wien", fetchedAt: "2026-12-30T00:00:00Z", items }));
 const data = new Map(snapshots.map((store) => [store.key, store]));
-const markets = MARKETS.filter((market) => market.dataKey?.endsWith("offers"));
+const markets = MARKETS.map((market) => ({ ...market, dataKey: `${market.id}offers` })).filter((market) => market.dataKey in fixtures);
 const now = new Date("2026-12-30T12:00:00Z");
 
 describe("Geprüfte Flugblatt-Ausschnitte Wien", () => {

@@ -1,3 +1,5 @@
+**Abgelöst für SPAR/EUROSPAR/INTERSPAR:** [Aktueller Produktwelt-Import und PLUS-Abholshop](PRODUKTWELT_2026-12-30.md). Dieser Bericht dokumentiert den vorherigen Flugblattstand.
+
 # Automatische kostenlose Teilquellen
 
 Prüfstand des ersten lokalen Flugblattimports am 30.12.2026. Die spätere Erweiterung um Shopimporte und Veröffentlichung steht in [Direktimporte](DIREKTIMPORT_2026-12-30.md).

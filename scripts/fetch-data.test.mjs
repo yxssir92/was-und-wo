@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mapRewe, getBody } from "./fetch-data.mjs";
+import { mapRewe, mapBillaPlus, fetchBillaPlusCatalog, getBody } from "./fetch-data.mjs";
 const item = (price, extra = {}) => ({ sku: "1", name: "Milch", amount: "1", volumeLabelShort: "liter", published: true,
   price: { baseUnitShort: "l", basePriceFactor: "1", ...price }, ...extra });
 test("HTTP-Schutz und lange Retry-After-Vorgaben beenden den Abruf ohne weitere Anfragen", async () => {
@@ -10,6 +10,10 @@ test("HTTP-Schutz und lange Retry-After-Vorgaben beenden den Abruf ohne weitere 
       let calls = 0;
       globalThis.fetch = async () => { calls++; return new Response("", { status, headers: { "retry-after": "120" } }); };
       await assert.rejects(getBody("https://example.invalid")); assert.equal(calls, 1);
+      if (status === 429) {
+        await assert.rejects(getBody("https://example.invalid/andere-kategorie"), /Ratenbegrenzung/);
+        assert.equal(calls, 1);
+      }
     }
   } finally { globalThis.fetch = original; }
 });
@@ -38,4 +42,33 @@ test("Lose Ware verwendet einen bestätigten Kilopreis statt einer erfundenen Pa
   assert.equal(mapRewe({ ...p, price: { ...p.price, basePriceFactor: true } }, "https://shop.billa.at"), null);
   const conditional = mapRewe({ ...p, price: { ...p.price, regular: { value: 49, promotionType: "PER_SET_OF", perStandardizedQuantity: 99 }, standard: { value: 80, perStandardizedQuantity: 159 } } }, "https://shop.billa.at");
   assert.equal(conditional[3], 159);
+});
+
+test("PLUS: gedruckter Grundpreis bestätigt den Einzelpreis, Tagesgrenze verlängert keine Aktion", () => {
+  const now = new Date("2026-12-30T12:00Z"), p = item({ regular: { value: 199, perStandardizedQuantity: 199 }, validityEnd: "2027-01-05" });
+  assert.equal(mapBillaPlus(p, now)[12], "2026-12-30");
+  for (const extra of [{ validityStart: "2026-12-31" }, { validityEnd: "2026-12-29" }, { basePriceFactor: true }, { basePriceFactor: "?" }, { regular: { value: 199, perStandardizedQuantity: 999 } }]) assert.equal(mapBillaPlus({ ...p, price: { ...p.price, ...extra } }, now), null);
+  const conditional = item({ regular: { value: 99, promotionType: "FROM", promotionText: "ab 2", perStandardizedQuantity: 99 }, standard: { value: 149, perStandardizedQuantity: 149 } });
+  assert.equal(mapBillaPlus(conditional, now)[3], 149);
+  conditional.price.standard.perStandardizedQuantity = 99;
+  assert.equal(mapBillaPlus(conditional, now), null);
+});
+
+test("PLUS: offizieller Abholmarkt wird validiert und auf jeder Katalogseite verwendet", async () => {
+  const branch = { storeId: "00-1400", subBrand: "Billa Plus", country: "AT", city: "Wien", zip: "1140", street: "Huetteldorfer Strasse 112", features: ["PickupAvailable"] };
+  const resultPage = (offset, total = 501) => {
+    const count = offset === 0 ? 500 : 1;
+    return { offset, count, total, isTotalTruncated: false, results: Array.from({ length: count }, (_, i) => item({ regular: { value: 199, perStandardizedQuantity: 199 } }, { sku: `00-${offset + i}` })) };
+  };
+  const calls = [];
+  const rows = await fetchBillaPlusCatalog(async (url) => {
+    calls.push(url);
+    if (url.endsWith("/api/stores")) return [branch];
+    const u = new URL(url); assert.equal(u.searchParams.get("storeId"), "00-1400");
+    return resultPage(Number(u.searchParams.get("page")) * 500);
+  });
+  assert.equal(calls.length, 3); assert.equal(rows.length, 501); assert.equal(new Set(rows.map((r) => r[0])).size, 501);
+  await assert.rejects(fetchBillaPlusCatalog(async () => [{ ...branch, subBrand: "Billa" }]), /Referenz-Abholmarkt/);
+  await assert.rejects(fetchBillaPlusCatalog(async (url) => url.endsWith("/api/stores") ? [branch] : new URL(url).searchParams.get("page") === "0" ? resultPage(0) : resultPage(500, 502)), /Unvollständiger/);
+  await assert.rejects(fetchBillaPlusCatalog(async (url) => url.endsWith("/api/stores") ? [branch] : { results: [], total: 100, offset: 0, count: 0, isTotalTruncated: true }), /Unvollständiger/);
 });

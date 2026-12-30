@@ -2,29 +2,36 @@
 // Schlägt ein Abruf fehl, bleibt die bisherige Datei unverändert (inkl. altem Zeitstempel),
 // damit die App den Datenstand ehrlich als "älter"/"veraltet" anzeigen kann.
 //
-// Aufruf: node scripts/fetch-data.mjs [billa] [penny] [hofer] [lidl] [mpreis] [dm] [bipa] [billaplusoffers] [sparoffers] [eurosparoffers] [intersparoffers]
+// Aufruf: node scripts/fetch-data.mjs [Quellenschlüssel, z. B. sparcatalog billapluscatalog]
 
 import { mkdir, writeFile, readFile, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fetchHofer, fetchLidl } from "./catalog-data.mjs";
-import { fetchBillaPlus, fetchSparFlyer } from "./flyer-data.mjs";
 import { fetchMpreis, fetchDm, fetchBipa } from "./shop-data.mjs";
+import { fetchSparCatalog, SPAR_BRANCHES } from "./format-data.mjs";
 
 const OUT_DIR = path.resolve("public/data");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rateLimits = new Map();
 
 export async function getBody(url, format = "json", attempts = 3) {
+  const origin = new URL(url).origin;
+  const until = rateLimits.get(origin);
+  if (until > Date.now()) throw new Error(`${origin}: Ratenbegrenzung, nächster Abruf frühestens ${new Date(until).toISOString()}`);
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url, { headers: { Accept: format === "text" ? "text/html" : "application/json" }, signal: AbortSignal.timeout(25000) });
       if (!res.ok) {
         const retryAfter = res.headers.get("retry-after");
         const seconds = /^\d+$/.test(retryAfter ?? "") ? Number(retryAfter) : retryAfter ? (Date.parse(retryAfter) - Date.now()) / 1000 : 0;
+        if (res.status === 429) rateLimits.set(origin, Date.now() + Math.max(seconds * 1000 || 0, 15000 * attempt));
         throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status, retryMs: Math.max(0, seconds * 1000) });
       }
-      return await res[format]();
+      const body = await res[format]();
+      rateLimits.delete(origin);
+      return body;
     } catch (e) {
       if (attempt === attempts || [400, 401, 403, 404].includes(e.status) || e.retryMs > 60000) throw Object.assign(new Error(`${url}: ${e.message}`), { status: e.status });
       await sleep(e.status === 429 ? Math.max(e.retryMs || 0, 15000 * attempt) : 2000 * attempt);
@@ -109,14 +116,29 @@ export function mapRewe(item, baseUrl) {
   ];
 }
 
-async function fetchRewe(baseUrl) {
+export function mapBillaPlus(item, now = new Date()) {
+  const row = mapRewe(item, "https://shop.billa.at");
+  if (!row || !Number.isSafeInteger(row[3]) || !Number.isSafeInteger(row[4])) return null;
+  const p = item.price, reference = row[8] ? p.standard : p.regular;
+  const base = ["string", "number"].includes(typeof p.basePriceFactor) ? normUnit(p.baseUnitShort, Number(p.basePriceFactor)) : null;
+  if (!base || !Number.isFinite(base.quantity) || base.quantity <= 0 || base.unit !== row[6] || !Number.isInteger(reference?.perStandardizedQuantity) || reference.perStandardizedQuantity <= 0 ||
+      Math.abs(Math.round(row[3] * base.quantity / row[5]) - reference.perStandardizedQuantity) > 1) return null;
+  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Vienna" }).format(now);
+  if ((row[11] && row[11] > day) || (row[12] && row[12] < day)) return null;
+  row[12] = day;
+  return row;
+}
+
+async function fetchRewe(baseUrl, storeId, getJson = getBody) {
   const out = [];
   const seen = new Set();
-  let received = 0;
+  let received = 0, expectedTotal;
   for (let page = 0; page < 100; page++) {
-    const data = await getBody(`${baseUrl}/api/product-discovery/products?page=${page}&pageSize=500`);
+    const data = await getJson(`${baseUrl}/api/product-discovery/products?page=${page}&pageSize=500${storeId ? `&storeId=${encodeURIComponent(storeId)}` : ""}`);
     const results = data.results ?? [];
     if (!Array.isArray(results) || !Number.isFinite(data.total)) throw new Error("Unerwartetes Datenformat");
+    if (page === 0) expectedTotal = data.total;
+    if (storeId && (!Number.isInteger(data.total) || data.total < 1 || data.total !== expectedTotal || data.isTotalTruncated !== false || data.offset !== page * 500 || data.count !== results.length)) throw new Error("Unvollständiger Abholmarkt-Katalog");
     if (results.length === 0) {
       if (received < data.total) throw new Error("Unvollständiger Abruf");
       break;
@@ -125,7 +147,7 @@ async function fetchRewe(baseUrl) {
       if (seen.has(r.sku)) throw new Error("Doppelte Seite erhalten");
       seen.add(r.sku);
       received++;
-      const m = mapRewe(r, baseUrl);
+      const m = storeId ? mapBillaPlus(r) : mapRewe(r, baseUrl);
       if (m) out.push(m);
     }
     console.log(`  ${baseUrl}: ${received}/${data.total} Artikel geprüft`);
@@ -134,6 +156,15 @@ async function fetchRewe(baseUrl) {
     await sleep(600);
   }
   return out;
+}
+
+export async function fetchBillaPlusCatalog(getJson = getBody) {
+  const stores = await getJson("https://shop.billa.at/api/stores");
+  const matches = Array.isArray(stores) ? stores.filter((s) => s.storeId === "00-1400") : [];
+  const s = matches[0];
+  if (matches.length !== 1 || s.subBrand !== "Billa Plus" || s.country !== "AT" || s.city !== "Wien" || s.zip !== "1140" ||
+      s.street !== "Huetteldorfer Strasse 112" || !s.features?.includes("PickupAvailable")) throw new Error("BILLA PLUS: Referenz-Abholmarkt nicht bestätigt");
+  return fetchRewe("https://shop.billa.at", s.storeId, getJson);
 }
 
 // ---------------------------------------------------------------------------
@@ -151,10 +182,11 @@ const STORES = {
   mpreis: { source: "MPREIS Website – reguläre Standardpreise ohne Filialwahl; Teilsortiment aus öffentlichen Kategorieseiten", fetch: () => fetchMpreis((url) => getBody(url, "text")) },
   dm: { source: "dm Österreich – öffentlicher at-Katalog, Ernährung mit eindeutiger Packung und Einzelpreis; keine bestätigte Filialverfügbarkeit", fetch: () => fetchDm((url) => getBody(url)) },
   bipa: { source: "BIPA Österreich – reguläre Ernährungspreise aus öffentlichen Kategorieseiten; Teilsortiment ohne reine Online-/Aktions-/Kartenangebote", fetch: () => fetchBipa((url) => getBody(url, "text")) },
-  billaplusoffers: { source: "BILLA PLUS – automatisch aus dem offiziellen Wiener Flugblatt; nur eindeutig lesbare Obst-/Gemüseangebote, Tagesprüfung, kein Vollsortiment", fetch: () => fetchBillaPlus((url) => getBody(url, "text"), (url) => getBody(url)) },
-  sparoffers: { source: "SPAR – automatisch aus dem offiziellen Wiener Flugblatt; nur eindeutig lesbare Angebote, Tagesprüfung, kein Vollsortiment", fetch: () => fetchSparFlyer("spar", (url) => getBody(url, "text", 1)) },
-  eurosparoffers: { source: "EUROSPAR – automatisch aus dem offiziellen Wiener Flugblatt; nur eindeutig lesbare Angebote, Tagesprüfung, kein Vollsortiment", fetch: () => fetchSparFlyer("eurospar", (url) => getBody(url, "text", 1)) },
-  intersparoffers: { source: "INTERSPAR – automatisch aus dem offiziellen Wiener Flugblatt; nur eindeutig lesbare Angebote, Tagesprüfung, kein Vollsortiment", fetch: () => fetchSparFlyer("interspar", (url) => getBody(url, "text", 1)) },
+  billapluscatalog: { source: "BILLA Online-Shop mit BILLA-PLUS-Abholmarkt 00-1400 – Referenz Hütteldorfer Straße 112, 1140 Wien; geprüfte Packungs-/Kilopreise nur am Abrufstag für den Vergleich freigegeben; keine Zusage für Regal-, Liefer- oder andere Filialpreise", fetch: () => fetchBillaPlusCatalog() },
+  ...Object.fromEntries(Object.entries(SPAR_BRANCHES).map(([format, branch]) => [`${format}catalog`, {
+    source: `${format.toUpperCase()} Produktwelt – Referenzfiliale ${branch.post} Wien, ${branch.address} (Markt ${branch.id}); geprüfte Lebensmittelkategorien, reguläre Packungspreise nur am Quelltag gültig; kein Vollsortiment und keine Zusage für andere Filialen`,
+    fetch: () => fetchSparCatalog(format, async (url) => { await sleep(5000); return getBody(url); }),
+  }])),
 };
 
 async function run() {
