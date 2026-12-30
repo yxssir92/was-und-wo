@@ -28,6 +28,9 @@ test("SPAR: gedruckter Grundpreis verhindert falsche Packungs-/100-g-Preise", ()
   p.masterValues.name3 = "1 KG"; Object.assign(g, { comparisonPrice_unit: "KG" });
   assert.equal(mapSpar(p, "4110", "Milchprodukte > Käse", now), null);
   assert.equal(mapSpar(p, "4110", "Fertiggerichte", now), null);
+  assert.equal(mapSpar(p, "4110", "Obst & Gemüse", now), null);
+  assert.equal(mapSpar(p, "4110", "Brot & Gebäck", now), null);
+  assert.equal(mapSpar(p, "4110", "Backen > Mehl, Grieß & Co.", now)[5], 1000);
   p.masterValues.name3 = "500 G"; Object.assign(g, { calculatedPrice: 1.99, basePrice: 1.99, comparisonPrice_price: 3.98 });
   assert.equal(mapSpar(p, "4110", "Milchprodukte > Käse", now)[7], 398);
 });

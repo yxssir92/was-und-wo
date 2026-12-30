@@ -33,6 +33,8 @@ npm run data:check
 
 ## Daten
 
+Aktuelle Nachprüfung der erweiterten HOFER-, Lidl- und SPAR-Importe: [Validierung und Grenzen](research/preisquellen-2026-12-30/VALIDIERUNG_PUNKT2.md).
+
 Die erweiterten HOFER-/Lidl-Importe und die 21 SPAR-Kategorien sind im [Importbericht](research/preisquellen-2026-12-30/IMPORT_UMSETZUNG.md) dokumentiert. Neue Preise dieser Quellen sind im Vergleich nur am Wiener Abruf-/Quelltag freigegeben; fehlgeschlagene Abrufe verlängern die Gültigkeit nicht.
 
 Siehe [PRODUKTWELT_2026-12-30.md](PRODUKTWELT_2026-12-30.md) für die aktuellen SPAR-Referenzfilialen und den PLUS-Abholshopimport sowie [DIREKTIMPORT_2026-12-30.md](DIREKTIMPORT_2026-12-30.md) für die weiteren Shopimporte und [DATENSTATUS.md](DATENSTATUS.md) für frühere Prüfungen. Die Dateien in `public/data` enthalten Beobachtungen aus öffentlichen Websites, keine zugesagten Filialpreise. Sie werden bei Veröffentlichung mit ausgeliefert. Eine Lizenz für die kommerzielle oder weitere Verbreitung dieser Preisdaten ist nicht bestätigt. Die MIT-Lizenz fremden Scraper-Codes begründet keine Datenlizenz.

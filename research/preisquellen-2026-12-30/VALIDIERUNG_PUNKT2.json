@@ -1,0 +1,204 @@
+{
+  "checkedAt": "2026-12-30T20:10:46.872Z",
+  "scope": "Erste Seite von drei zusätzlichen Kategorien je Referenz; kein vollständiger Neuimport",
+  "checks": [
+    {
+      "format": "spar",
+      "branch": "4110",
+      "category": "Obst & Gemüse",
+      "totalSourceHits": 420,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 24,
+      "samples": [
+        {
+          "name": "Avocado",
+          "priceCents": 249,
+          "quantity": 1,
+          "unit": "stk"
+        },
+        {
+          "name": "Zitrone mit Blatt",
+          "priceCents": 129,
+          "quantity": 1,
+          "unit": "stk"
+        }
+      ]
+    },
+    {
+      "format": "spar",
+      "branch": "4110",
+      "category": "Brot & Gebäck",
+      "totalSourceHits": 2000,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 22,
+      "samples": [
+        {
+          "name": "Knusper-Sticks Käse & Gartenkräuter",
+          "priceCents": 199,
+          "quantity": 125,
+          "unit": "g"
+        },
+        {
+          "name": "Weizenvollkorn-Knäckebrot Käse & Kürbiskern",
+          "priceCents": 249,
+          "quantity": 200,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "format": "spar",
+      "branch": "4110",
+      "category": "Süßes & Salziges",
+      "totalSourceHits": 2439,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 26,
+      "samples": [
+        {
+          "name": "Schoko-Mandeln",
+          "priceCents": 379,
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "Dunkle Haselnuss",
+          "priceCents": 379,
+          "quantity": 180,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "format": "eurospar",
+      "branch": "4131",
+      "category": "Obst & Gemüse",
+      "totalSourceHits": 420,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 23,
+      "samples": [
+        {
+          "name": "Avocado",
+          "priceCents": 249,
+          "quantity": 1,
+          "unit": "stk"
+        },
+        {
+          "name": "Zitrone mit Blatt",
+          "priceCents": 129,
+          "quantity": 1,
+          "unit": "stk"
+        }
+      ]
+    },
+    {
+      "format": "eurospar",
+      "branch": "4131",
+      "category": "Brot & Gebäck",
+      "totalSourceHits": 2000,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 23,
+      "samples": [
+        {
+          "name": "Feine Dinkel-Hauskekse nach Wiener Tradition",
+          "priceCents": 549,
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "Knusper-Sticks Käse & Gartenkräuter",
+          "priceCents": 199,
+          "quantity": 125,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "format": "eurospar",
+      "branch": "4131",
+      "category": "Süßes & Salziges",
+      "totalSourceHits": 2439,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 26,
+      "samples": [
+        {
+          "name": "Schoko-Mandeln",
+          "priceCents": 379,
+          "quantity": 150,
+          "unit": "g"
+        },
+        {
+          "name": "Dunkle Haselnuss",
+          "priceCents": 379,
+          "quantity": 180,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "format": "interspar",
+      "branch": "8200",
+      "category": "Obst & Gemüse",
+      "totalSourceHits": 420,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 19,
+      "samples": [
+        {
+          "name": "Avocado",
+          "priceCents": 249,
+          "quantity": 1,
+          "unit": "stk"
+        },
+        {
+          "name": "Zitrone mit Blatt",
+          "priceCents": 129,
+          "quantity": 1,
+          "unit": "stk"
+        }
+      ]
+    },
+    {
+      "format": "interspar",
+      "branch": "8200",
+      "category": "Brot & Gebäck",
+      "totalSourceHits": 2000,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 20,
+      "samples": [
+        {
+          "name": "Feine Dinkel-Hauskekse nach Wiener Tradition",
+          "priceCents": 549,
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "feine Dinkel-Himbeeraugen nach Wiener Tradition",
+          "priceCents": 849,
+          "quantity": 200,
+          "unit": "g"
+        }
+      ]
+    },
+    {
+      "format": "interspar",
+      "branch": "8200",
+      "category": "Süßes & Salziges",
+      "totalSourceHits": 2439,
+      "checkedHits": 32,
+      "acceptedOnFirstPage": 8,
+      "samples": [
+        {
+          "name": "Kakaokekse 4 x 45g",
+          "priceCents": 150,
+          "quantity": 180,
+          "unit": "g"
+        },
+        {
+          "name": "Euka-Menthol",
+          "priceCents": 159,
+          "quantity": 200,
+          "unit": "g"
+        }
+      ]
+    }
+  ]
+}

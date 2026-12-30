@@ -50,7 +50,7 @@ export function mapSpar(hit, branchId, category, now = new Date()) {
   if (!pack || !price || cents(g.basePrice) !== price || !/^\d+$/.test(p.productId ?? "") || hit.id !== `AT${p.productId}` ||
       !clean(p.name2) || !/^[a-z0-9-]+$/.test(p.slug ?? "") || !p.slug.endsWith(`-p${p.productId}`)) return null;
   // The counter's "1 KG" can be a weight reference rather than a confirmed package.
-  if ((category.includes("Käse") || category === "Fertiggerichte") && pack.unit === "g" && pack.quantity === 1000) return null;
+  if ((category.includes("Käse") || ["Fertiggerichte", "Obst & Gemüse", "Brot & Gebäck"].includes(category)) && pack.unit === "g" && pack.quantity === 1000) return null;
   const printedPack = parsePack(`${g.comparisonPrice_quantity} ${g.comparisonPrice_unit}`);
   if (!printedPack || printedPack.unit !== pack.unit || !cents(g.comparisonPrice_price)) return null;
   const unitPrice = Math.round(price * (pack.unit === "stk" ? 1 : 1000) / pack.quantity);
