@@ -1,3 +1,4 @@
+import { parseDairyQuery } from "./dairy";
 import { categorySearch, matchesCategory, parseMilkQuery } from "./categories";
 import { freshness, usableForSuggestion, type Freshness } from "./freshness";
 import { parseDesiredQuery, termWords, wordScore } from "./text";
@@ -69,13 +70,14 @@ interface Scored {
 /** Wortsuche mit Kategorienfilter und Attributprüfung (z. B. Milch: Fettgehalt, frisch/haltbar, Bio). */
 export function search(term: string, store: StoreData): Scored[] {
   const { searchTerm } = parseDesiredQuery(term);
-  const mq = parseMilkQuery(searchTerm);
-  const tw = mq ? mq.extraWords : termWords(searchTerm);
-  if (!mq && tw.length === 0) return [];
+  const dq = parseDairyQuery(searchTerm);
+  const mq = dq ? null : parseMilkQuery(searchTerm);
+  const tw = mq?.extraWords ?? dq?.extraWords ?? termWords(searchTerm);
+  if (!mq && !dq && tw.length === 0) return [];
   const out: Scored[] = [];
   for (const p of store.products) {
     if (p.price <= 0 || p.unitPrice <= 0 || !matchesCategory(searchTerm, p)) continue;
-    if (mq) {
+    if (mq || dq) {
       if (tw.length === 0) {
         out.push({ product: p, score: 3 });
         continue;

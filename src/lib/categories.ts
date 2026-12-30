@@ -1,5 +1,6 @@
 import { normalize, percentTokens } from "./text";
 import type { Product } from "./types";
+import { parseDairyQuery, dairyProductMatches } from "./dairy";
 
 // shortcut: feste Kategorien für gängige Einkaufsbegriffe, bei neuen Begriffen anhand echter Treffer erweitern.
 const RULES: [RegExp, RegExp][] = [
@@ -133,7 +134,7 @@ export function productAttributeTags(product: Product): string[] {
   const tags: string[] = [];
   if (/\bbio\b|ja! natuerlich|natur\*?pur|zurueck zum ursprung/.test(full)) tags.push("Bio");
   if (/laktosefrei|l-free|lfree/.test(full)) tags.push("Laktosefrei");
-  if (/milch/.test(cat) || /milch/.test(full)) {
+  if (!/kaese/.test(cat) && (/milch/.test(cat) || /milch/.test(full))) {
     if (/\bhaltbar|h-milch|\bhmilch\b|\buht\b/.test(full)) tags.push("Haltbar");
     else if (/laenger frisch/.test(full)) tags.push("Länger frisch");
     else if (FRESH_MILK.test(normalize(product.name))) tags.push("Frisch");
@@ -146,6 +147,8 @@ export function productAttributeTags(product: Product): string[] {
 export function matchesCategory(term: string, product: Product): boolean {
   const query = normalize(term).trim().replace(/^bio\s+/, "");
   const name = normalize(product.name);
+  const dq = parseDairyQuery(term);
+  if (dq) return dairyProductMatches(dq, product);
   const mq = parseMilkQuery(term);
   if (mq) {
     if (!milkProductMatches(mq, product)) return false;

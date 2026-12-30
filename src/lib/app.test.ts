@@ -114,7 +114,7 @@ describe("Suche und Vergleich", () => {
     expect(found.map((s) => s.product.id)).toEqual(["potato"]);
   });
   it("erkennt HOFER-Gouda, Rindfleisch und LIDL-Kaffee über ihre Kategorien", () => {
-    expect(search("Gouda", store("hofer", [product({ name: "Holländischer Gouda", category: "Milchprodukte > Käse und Aufstriche" })]))).toHaveLength(1);
+    expect(search("Gouda", store("hofer", [product({ name: "Holländischer Gouda", unit: "g", category: "Milchprodukte > Käse und Aufstriche" })]))).toHaveLength(1);
     expect(search("Rindfleisch", store("hofer", [product({ name: "Rinderfaschiertes", category: "Fleisch und Wurstwaren > Rind" }), product({ name: "Hühnerfilet", category: "Fleisch und Wurstwaren > Geflügel" })])).map((s) => s.product.name)).toEqual(["Rinderfaschiertes"]);
     expect(search("Kaffee", store("lidl", [product({ name: "Kaffee Gold", category: "Bedürfniswelten > Food und Near Food > Kaffee, Tee & Kakao" })]))).toHaveLength(1);
   });
