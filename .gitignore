@@ -4,3 +4,4 @@ dist
 *.log
 *.tsbuildinfo
 public/data/*.tmp
+data-checks/*.tmp

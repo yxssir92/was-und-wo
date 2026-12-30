@@ -8,3 +8,150 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .check-target{display:flex;align-items:center;justify-content:center;width:44px;min-width:44px;min-height:44px;cursor:pointer;flex-shrink:0}
+
+/* Position in the flow, not a claim that preceding steps were completed. */
+.navigation { isolation: isolate; }
+.navigation::before, .navigation::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: calc(12.5% + 6px);
+  right: calc(12.5% + 6px);
+  top: 26px;
+  height: 2px;
+  background: #c9d7c6;
+  pointer-events: none;
+}
+.navigation::after {
+  background: var(--green);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left center;
+  transition: transform 380ms cubic-bezier(.22, 1, .36, 1);
+}
+.nav-item { min-height: 64px; padding: 6px 2px; gap: 4px; }
+.step-number {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  border: 1px solid #7c927e;
+  border-radius: 50%;
+  background: #fff;
+  color: #53634c;
+  font-size: 11px;
+  line-height: 1;
+  opacity: 1;
+}
+.nav-item.active .step-number {
+  border: 3px double var(--green);
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  font-weight: 700;
+}
+.nav-long, .nav-short, .nav-count { position: relative; z-index: 3; }
+.page-heading h1:focus-visible { outline: 3px solid var(--green); outline-offset: 5px; border-radius: 4px; }
+
+/* Capture only the work area: sidebar, navigation and progress line stay live. */
+:root { view-transition-name: none; }
+.work-area { view-transition-name: work-area; transform-origin: center top; }
+::view-transition { pointer-events: none; clip-path: inset(0 0 calc(73px + max(8px, env(safe-area-inset-bottom))) 0); }
+::view-transition-group(work-area) { animation: none; }
+::view-transition-old(work-area), ::view-transition-new(work-area) {
+  height: auto;
+  object-fit: none;
+  object-position: center top;
+  transform-origin: center top;
+  mix-blend-mode: normal;
+  animation-duration: 380ms;
+  animation-fill-mode: both;
+}
+::view-transition-old(work-area) { animation-name: work-out; animation-timing-function: cubic-bezier(.4, 0, 1, 1); }
+::view-transition-new(work-area) { animation-name: work-in; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+@keyframes work-out {
+  0% { opacity: 1; transform: scale(1); }
+  45%, 100% { opacity: 0; transform: translateY(2px) scale(.98); }
+}
+@keyframes work-in {
+  0%, 15% { opacity: 0; transform: translateY(3px) scale(.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.check-target { position: relative; }
+.check-burst { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.check-burst i { position: absolute; left: 50%; top: 50%; width: 3px; height: 3px; border-radius: 50%; pointer-events: none; }
+#scroll-edge { position: fixed; z-index: 12; left: 0; right: 0; height: 6px; opacity: 0; pointer-events: none; background: linear-gradient(to bottom, #6c9579, transparent); }
+#scroll-edge[data-edge="top"] { top: 0; }
+#scroll-edge[data-edge="bottom"] { bottom: max(80px, calc(80px + env(safe-area-inset-bottom))); transform: rotate(180deg); }
+
+@media (min-width: 1000px) {
+  .navigation { position: relative; }
+  .nav-item { min-height: 52px; padding: 13px 12px; gap: 13px; }
+  .navigation::before, .navigation::after { left: 24px; right: auto; top: 26px; bottom: 26px; width: 2px; height: auto; }
+  .navigation::after { transform: scaleY(var(--progress, 0)); transform-origin: center top; }
+  ::view-transition { clip-path: inset(0 0 0 246px); }
+  #scroll-edge { left: 246px; }
+  #scroll-edge[data-edge="bottom"] { bottom: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation::after { transition: none; }
+  ::view-transition-old(work-area), ::view-transition-new(work-area) { animation: none; }
+  .check-burst, #scroll-edge { display: none; }
+}
+
+/* Text labels, not logos. Observed website/SVG colors and sources: UI_NOTIZEN.md. */
+.market-name {
+  display: inline-block;
+  padding: 4px 7px;
+  border: 1px solid var(--market-border, #dce5df);
+  border-bottom: 2px solid var(--market-accent, #dce5df);
+  border-radius: 5px;
+  background: var(--market-paper, #fff);
+  color: var(--market-ink, var(--ink));
+  vertical-align: middle;
+}
+.market-name[data-market="billa"], .market-name[data-market="billaplus"] {
+  --market-ink: #bc0b1c;
+  --market-paper: #ffd300;
+  --market-border: #ffd300;
+  --market-accent: #bc0b1c;
+}
+.market-name[data-market="spar"], .market-name[data-market="eurospar"], .market-name[data-market="interspar"] {
+  --market-ink: #e4002b;
+  --market-accent: #007a33;
+}
+.market-name[data-market="hofer"] {
+  --market-ink: #0d3a93;
+  --market-border: #0d3a93;
+  --market-accent: #ffc800;
+}
+.market-name[data-market="lidl"] {
+  --market-ink: #0050aa;
+  --market-paper: #fff000;
+  --market-border: #0050aa;
+  --market-accent: #e60a14;
+}
+.market-name[data-market="penny"] {
+  --market-ink: #fff;
+  --market-paper: #cd1414;
+  --market-border: #cd1414;
+  --market-accent: #ffd400;
+}
+.market-chip { padding: 0; border: 0; background: transparent; }
+/* View-transition-name creates a stacking context; keep the original mobile list selector reachable. */
+.saved-lists { z-index: 4; }
+
+.product-description { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.comparison-status { font-size: 13px; font-weight: 550; color: var(--muted); }
+
+/* Give long names the row; keep the original compact arrangement for short items. */
+.item.long-name { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px 8px; align-items: start; }
+.item.long-name .check-target { grid-column: 1; grid-row: 1; }
+.item.long-name .item-name { grid-column: 2; grid-row: 1; min-width: 0; }
+.item.long-name .quantity-control { grid-column: 2; grid-row: 2; justify-self: start; }
+.item.long-name .remove-item { grid-column: 3; grid-row: 1; }
+.add-form { scroll-margin-block: 16px; scroll-margin-bottom: calc(100px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) {
+  .item.long-name { display: flex; gap: 10px; align-items: center; }
+}

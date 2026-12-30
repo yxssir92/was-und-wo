@@ -18,7 +18,8 @@ Die Terminalausgabe zeigt die lokale Adresse. Im selben WLAN lässt sich auch di
 ```sh
 npm test
 npm run build
-npm run data -- billa penny
+npm run data
+npm run data:check
 ```
 
 ## Stand des Prototyps
@@ -32,13 +33,17 @@ npm run data -- billa penny
 
 ## Daten
 
-Siehe [DATENSTATUS.md](DATENSTATUS.md) für Prüfungen und Grenzen. Die Dateien in `public/data` enthalten Beobachtungen aus öffentlichen Websites, keine zugesagten Filialpreise. Sie werden bei Veröffentlichung mit ausgeliefert. Eine Lizenz für die kommerzielle oder weitere Verbreitung dieser Preisdaten ist nicht bestätigt. Die MIT-Lizenz fremden Scraper-Codes begründet keine Datenlizenz.
+Siehe [DIREKTIMPORT_2026-12-30.md](DIREKTIMPORT_2026-12-30.md) für den aktuellen Shopimport und [DATENSTATUS.md](DATENSTATUS.md) für frühere Prüfungen. Die Dateien in `public/data` enthalten Beobachtungen aus öffentlichen Websites, keine zugesagten Filialpreise. Sie werden bei Veröffentlichung mit ausgeliefert. Eine Lizenz für die kommerzielle oder weitere Verbreitung dieser Preisdaten ist nicht bestätigt. Die MIT-Lizenz fremden Scraper-Codes begründet keine Datenlizenz.
 
-Der Import ersetzt eine Datei erst nach einem erfolgreichen vollständigen Abruf. Bei Fehlern bleiben die vorherigen Daten und ihr Zeitstempel erhalten. Ein Workflow versucht täglich um 05:20 UTC BILLA und PENNY zu aktualisieren und die Webapp neu zu veröffentlichen. Die Website kann dadurch neuere Daten enthalten als die eingecheckten Dateien. Ein fehlgeschlagener Abruf macht alte Daten nicht wieder aktuell.
+Der Import ersetzt eine Datei erst nach einem erfolgreichen vollständigen Abruf der jeweiligen Teilquelle. Bei Fehlern bleiben die vorherigen Daten und ihr Zeitstempel erhalten. Der GitHub-Workflow aktualisiert die elf angebundenen Quellen täglich um 05:20 UTC (06:20 Uhr MEZ bzw. 07:20 Uhr MESZ) und führt den Heiße-Preise-Quellenabgleich aus. Erfolgreich aktualisierte Preisdateien werden durch einen Bot-Commit erhalten; dadurch ist beim nächsten Abruffehler der letzte erfolgreiche Stand verfügbar. GitHub Actions kann geplante Läufe verzögern oder auslassen. Die Website kann dadurch neuere Daten enthalten als die eingecheckten Dateien. Ein fehlgeschlagener Abruf macht alte Daten nicht wieder aktuell.
 
-Marktformate werden nicht künstlich gleichgesetzt. Ohne eigene Daten bleiben BILLA PLUS, SPAR, EUROSPAR, HOFER und LIDL auswählbar und zeigen keine Preise. Der historische INTERSPAR-Bestand ist nur zur Ansicht vorhanden.
+Marktformate werden nicht künstlich gleichgesetzt. BILLA PLUS, SPAR, EUROSPAR und INTERSPAR haben jetzt getrennte automatische Importe kleiner Wiener Flugblatt-Ausschnitte. Der erfolgreiche Test am 30.12.2026 ergab 16 Angebote (4/4/6/2). Die Preisfreigabe gilt jeweils nur für den geprüften Tag; andere Formate, Regionen und uneindeutige Layouts werden nicht ergänzt oder erraten. Details: [Automatische Preise](AUTOMATISCHE_PREISE.md). HOFER und LIDL liefern öffentlich gelistete Teilsortimente; ihre Grenzen stehen in [DATENPRUEFUNG_2026-12-29.md](DATENPRUEFUNG_2026-12-29.md). Der historische INTERSPAR-Bestand in `spar.json` bleibt unverändert erhalten und wird für die aktuellen Vorschläge nicht verwendet.
 
-Die Suche ist regelbasiert und kann falsch oder unvollständig zuordnen. Der tatsächliche Produktname, Packung und Grundpreis müssen vor dem Einkauf geprüft werden. Keine bestätigte Filialverfügbarkeit, kein einheitlicher Pfandvergleich. Mengenangebote sind nur Hinweise; der Vergleich verwendet den normalen Einzelpreis. Gewichtsartikel mit nicht abgebildeter Mengenlogik werden beim Import ausgelassen.
+Alle zehn österreichischen Händler des Heiße-Preise-Projekts sind auswählbar, zusätzlich zu unseren drei weiteren Marktformaten. MPREIS, dm und BIPA haben jetzt eigene öffentliche Shopimporte mit geprüften Teilbeständen. UNIMARKT (Schließungsseite) und Müller (Abrufschutz HTTP 403) bleiben ohne angebundene aktuelle Preisquelle. Deutschland und Slowenien werden im Quellenbericht geprüft, bleiben in dieser Österreich-App vorerst außerhalb der Auswahl.
+
+`npm run data:check` lädt den dokumentierten Heiße-Preise-Export einmal und schreibt eine kleine Prüfung nach [data-checks/heisse-preise.json](data-checks/heisse-preise.json). Gleiche BILLA-IDs mit gleicher Packung werden mit unserem Direktimport verglichen; Gewichts- und Bedingungspreise bleiben dabei außen vor. **Dies ist ein Quellenabgleich, kein Preisimport.** Der geprüfte Export enthält bei den neuen österreichischen Händlern nur als nicht verfügbar markierte Altbestände. Die Downloadzeit, das Änderungsdatum der Gesamtdatei und die letzte Preisänderung werden nicht als neue Preisprüfung ausgegeben. Auch das zweite Projekt `falknerdominik/heisse-preise-data` wurde geprüft: Es verpackt denselben Export; die heruntergeladenen Dateien waren bytegenau identisch. Deshalb gibt es keinen doppelten täglichen Abruf und keine zusätzliche Marktabdeckung daraus. Prüfstand und Quellen: [GITHUB_DATENPRUEFUNG.md](GITHUB_DATENPRUEFUNG.md).
+
+Die Suche ist regelbasiert und kann falsch oder unvollständig zuordnen. Der tatsächliche Produktname, Packung und Grundpreis müssen vor dem Einkauf geprüft werden. Keine bestätigte Filialverfügbarkeit, kein einheitlicher Pfandvergleich. Mengenangebote sind nur Hinweise; der Vergleich verwendet den normalen Einzelpreis. Lose BILLA-/PENNY-Gewichtsware mit bestätigtem Kilopreis wird zunächst für 1 kg geschätzt; Plus/Minus ändern die Einkaufsmenge in ganzen kg. Bei festen Packungen zählt die Menge weiterhin Packungen. Der endgültige Preis loser Ware richtet sich nach dem gewogenen Gewicht. Unklare Gewichts-/Stückpreise werden beim Import ausgelassen.
 
 ## Weiterentwicklung
 

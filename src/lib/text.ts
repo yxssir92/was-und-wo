@@ -37,6 +37,7 @@ const SUFFIXES = ["", "e", "n", "en", "s", "er", "es", "nen"];
  *      bestimmt der letzte Wortteil, was ein Produkt ist.
  */
 export function wordScore(term: string, word: string): number {
+  if ((term === "aepfel" && word === "apfel") || (term === "apfel" && word === "aepfel")) return 3;
   for (const suf of SUFFIXES) {
     if (word === term + suf) return 3;
   }

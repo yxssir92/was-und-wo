@@ -1,4 +1,10 @@
+**Aktueller Shopimport vom 30.12.2026:** [MPREIS, dm und BIPA direkt angebunden; täglicher Ablauf und Grenzen](DIREKTIMPORT_2026-12-30.md). Die nachfolgenden Abschnitte dokumentieren frühere Prüfstände.
+
+**Neuer Prüfstand vom 30.12.2026:** Vier automatische Wiener Flugblatt-Teilimporte stehen in [Automatische Preise](AUTOMATISCHE_PREISE.md). Der [GitHub-Quellenabgleich](GITHUB_DATENPRUEFUNG.md) dokumentiert die zusätzlich aufgenommenen Händler und die Grenzen der Heiße-Preise-Daten. Dieser ältere Bericht bleibt als historischer Prüfstand erhalten.
+
 # Datenstatus des Prototyps
+
+**Aktuelle Ergänzung:** HOFER und LIDL sind jetzt mit kostenlosen, öffentlich gelisteten Teilsortimenten lokal angebunden. Siehe [neue Datenprüfung](DATENPRUEFUNG_2026-12-29.md). Die folgende Bestandsaufnahme dokumentiert den früheren Stand vor dieser Erweiterung.
 
 Geprüft am 29.12.2026 durch direkte Abrufe und einen Testkorb mit 30 Begriffen. Keine Aussage über Filialverfügbarkeit oder vollständige Sortimente.
 

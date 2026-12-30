@@ -8,8 +8,10 @@ export interface Product {
   id: string;
   name: string;
   brand: string;
-  /** Packungspreis in Cent (ggf. Aktionspreis) */
+  /** Packungspreis in Cent; bei loser Ware Referenzpreis für 1 kg. */
   price: number;
+  /** Lose Gewichtsware: quantity = 1000 g, count entspricht kg statt Packungen. */
+  soldByWeight?: boolean;
   /** Normalpreis in Cent, wenn `price` ein Aktionspreis ist, sonst 0 */
   normalPrice: number;
   /** Menge in g / ml / Stück */
@@ -54,6 +56,7 @@ export interface ListItem {
   id: string;
   /** Was der Nutzer geschrieben hat, z. B. "Milch" */
   term: string;
+  /** Packungen; bei vorgeschlagener loser Ware ganze kg. */
   count: number;
   /** Vom Nutzer gezielt gewähltes Produkt (macht den Vergleich genauer) */
   pinned?: { dataKey: string; productId: string };

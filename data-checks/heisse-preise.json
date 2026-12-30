@@ -1,0 +1,131 @@
+{
+  "checkedAt": "2026-12-30T01:24:31.493Z",
+  "exportLastModified": "Tue, 29 Dec 2026 05:02:27 GMT",
+  "source": "https://heisse-preise.io/data/latest-canonical.json",
+  "note": "Nur Quellenprüfung. Preisänderungsdatum und Exportdatum sind keine bestätigten Beobachtungszeitpunkte. Keine Preise übernommen.",
+  "stores": {
+    "billa": {
+      "country": "AT",
+      "products": 20067,
+      "notMarkedUnavailable": 10664,
+      "latestPriceChange": "2026-12-29"
+    },
+    "spar": {
+      "country": "AT",
+      "products": 33194,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2026-09-27"
+    },
+    "hofer": {
+      "country": "AT",
+      "products": 6520,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2025-11-07"
+    },
+    "lidl": {
+      "country": "AT",
+      "products": 0,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": null
+    },
+    "penny": {
+      "country": "AT",
+      "products": 0,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": null
+    },
+    "mpreis": {
+      "country": "AT",
+      "products": 27364,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2024-06-25"
+    },
+    "unimarkt": {
+      "country": "AT",
+      "products": 3426,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2024-02-13"
+    },
+    "dm": {
+      "country": "AT",
+      "products": 34455,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2025-07-29"
+    },
+    "bipa": {
+      "country": "AT",
+      "products": 14522,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2023-09-20"
+    },
+    "mueller": {
+      "country": "AT",
+      "products": 21386,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2025-03-03"
+    },
+    "dmDe": {
+      "country": "DE",
+      "products": 44138,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2025-07-29"
+    },
+    "reweDe": {
+      "country": "DE",
+      "products": 17728,
+      "notMarkedUnavailable": 10000,
+      "latestPriceChange": "2024-02-15"
+    },
+    "muellerDe": {
+      "country": "DE",
+      "products": 23689,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2025-03-03"
+    },
+    "sparSi": {
+      "country": "SI",
+      "products": 30660,
+      "notMarkedUnavailable": 0,
+      "latestPriceChange": "2025-11-13"
+    }
+  },
+  "comparison": {
+    "directFetchedAt": "2026-12-30T01:21:39.604Z",
+    "samePack": 9571,
+    "samePrice": 9561,
+    "differentPrice": 10,
+    "conditionalSkipped": 389,
+    "examples": [
+      {
+        "id": "00-255242",
+        "name": "Aberlour Single Malt Whisky 12yo",
+        "exportCents": 5890,
+        "directCents": 6190
+      },
+      {
+        "id": "00-873997",
+        "name": "BILLA immer gut Rote Rüben gekocht",
+        "exportCents": 169,
+        "directCents": 219
+      },
+      {
+        "id": "00-865098",
+        "name": "Jura Journey",
+        "exportCents": 3368,
+        "directCents": 3518
+      },
+      {
+        "id": "00-614971",
+        "name": "Reisetbauer Blue Gin",
+        "exportCents": 2035,
+        "directCents": 2188
+      },
+      {
+        "id": "00-610262",
+        "name": "Schlumberger Gold Secco",
+        "exportCents": 997,
+        "directCents": 974
+      }
+    ]
+  }
+}
