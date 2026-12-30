@@ -27,10 +27,12 @@ const RULES: [RegExp, RegExp][] = [
   [/^schokolade$/, /tafelschokolade|schokolade|schokoriegel|suesses & salziges/],
 ];
 
-const MILK_EXCLUDED = /buttermilch|schokomilch|kaffeemilch|kondensmilch|kokosmilch|folgemilch|kindermilch|anfangsmilch|milchreis|milchgetraenk|milchmix|scheuermilch|sonnenmilch|reinigungsmilch|koerpermilch/;
+const MILK_EXCLUDED = /acidophilus|sauermilch|saure milch|buttermilch|schokomilch|kaffeemilch|kondensmilch|kokosmilch|folgemilch|kindermilch|anfangsmilch|milchreis|milchgetraenk|milchmix|scheuermilch|sonnenmilch|reinigungsmilch|koerpermilch/;
+const FRESH_MILK = /\bfrisch(?:e[nrms]?|(?:voll)?milch)?\b|\besl\b/;
 const MILK_BASE = /^(?:milch|vollmilch|frischmilch|haltbarmilch|hmilch|h-milch|heumilch|leichtmilch|halbfettmilch|magermilch|alpenmilch|wiesenmilch|bergbauernmilch)$/;
 
 export interface MilkQuery {
+  plant: string | null;
   bio: boolean;
   lactoseFree: boolean;
   shelf: "frisch" | "haltbar" | null;
@@ -44,12 +46,17 @@ export interface MilkQuery {
  * "laktosefreie Vollmilch" in konkrete Vergleichsmerkmale.
  */
 export function parseMilkQuery(term: string): MilkQuery | null {
-  const norm = normalize(term).trim();
+  const normalized = normalize(term).trim().replace(/\bohne laktose\b/g, "laktosefrei");
+  const plantMatch = /\b(hafer|soja|mandel|reis)[ -]?(?:milch|drink)\b/.exec(normalized);
+  const plant = plantMatch?.[1] ?? null;
+  const norm = plantMatch ? normalized.replace(plantMatch[0], "milch") : normalized;
   if (!norm || MILK_EXCLUDED.test(norm)) return null;
   const pct = percentTokens(norm)[0] ?? null;
   const tokens = norm
+    .replace(/\bh[ -]milch\b/g, "hmilch")
+    .replace(/\bl[ -]free\b/g, "lfree")
     .replace(/\b\d{1,2}(?:[.,]\d)?\s*%/g, " ")
-    .split(/[^a-z0-9-]+/)
+    .split(/[^a-z0-9]+/)
     .filter(Boolean);
   let hasMilk = false;
   let bio = false;
@@ -79,17 +86,23 @@ export function parseMilkQuery(term: string): MilkQuery | null {
     }
   }
   if (!hasMilk) return null;
-  return { bio, lactoseFree, shelf, fatClass, fatPercent: pct, extraWords };
+  return { plant, bio, lactoseFree, shelf, fatClass, fatPercent: pct, extraWords };
 }
 
 export function milkProductMatches(mq: MilkQuery, product: Product): boolean {
   const full = normalize(`${product.brand} ${product.name}`);
-  if (MILK_EXCLUDED.test(full)) return false;
-  if (!product.words.some((w) => w === "milch" || (w.length > 7 && w.endsWith("milch")))) return false;
+  if (product.unit !== "ml" || MILK_EXCLUDED.test(full) || /schoko|kakao|vanille|erdbeer|pudding|dessert|eiscreme|sahne|obers|kochcreme/.test(full)) return false;
+  if (mq.plant) {
+    const compact = new RegExp(`\\b${mq.plant}(?:milch|drink)\\b`);
+    const separate = new RegExp(`\\b${mq.plant}\\b`);
+    if (!compact.test(full) && !(separate.test(full) && /\bdrink\b/.test(full))) return false;
+    if (/kuhmilch|mit milch|& milch/.test(full)) return false;
+  } else if (/hafer|soja|mandel|reisdrink|reismilch|pflanzlich/.test(full)) return false;
+  if (!mq.plant && !product.words.some((w) => w === "milch" || (w.length > 7 && w.endsWith("milch")))) return false;
   const pcts = percentTokens(full);
   const isBio = /\bbio\b|biologisch|ja! natuerlich|natur\*?pur|zurueck zum ursprung/.test(full);
   const isHaltbar = /\bhaltbar|h-milch|\bhmilch\b|\buht\b/.test(full);
-  const isFrisch = !isHaltbar && (/frisch|laenger frisch|\besl\b|heumilch|bauernmilch|vollmilch|leichtmilch|halbfettmilch|magermilch/.test(full) && !isHaltbar);
+  const isFrisch = !isHaltbar && FRESH_MILK.test(normalize(product.name));
   const isLactoseFree = /laktosefrei|l-free|lfree/.test(full);
 
   if (mq.bio && !isBio) return false;
@@ -123,7 +136,7 @@ export function productAttributeTags(product: Product): string[] {
   if (/milch/.test(cat) || /milch/.test(full)) {
     if (/\bhaltbar|h-milch|\bhmilch\b|\buht\b/.test(full)) tags.push("Haltbar");
     else if (/laenger frisch/.test(full)) tags.push("Länger frisch");
-    else if (/frisch/.test(full)) tags.push("Frisch");
+    else if (FRESH_MILK.test(normalize(product.name))) tags.push("Frisch");
     const pct = full.match(/\b(\d{1,2}(?:[.,]\d)?)\s*%/);
     if (pct) tags.push(`${pct[1].replace(".", ",")} % Fett`);
   }
@@ -136,7 +149,7 @@ export function matchesCategory(term: string, product: Product): boolean {
   const mq = parseMilkQuery(term);
   if (mq) {
     if (!milkProductMatches(mq, product)) return false;
-    const milkRule = RULES[0][1];
+    const milkRule = mq.plant ? /milchalternativ|pflanzlich|getraenke|milch.*alternativ/ : RULES[0][1];
     return (product.category ?? "").split("|").some((path) => milkRule.test(normalize(path.trim())));
   }
   if (/^(milch|vollmilch|haltbarmilch)$/.test(query) && MILK_EXCLUDED.test(name)) return false;
