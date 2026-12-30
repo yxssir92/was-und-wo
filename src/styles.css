@@ -216,3 +216,5 @@
 .monitor-card.has-warning { border-color: #e6d2a4; background: #fffbf1; }
 .monitor-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .monitor-error { display: block; color: #8c4a12; font-weight: 550; }
+
+.price-explanation { font-size: 14px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }

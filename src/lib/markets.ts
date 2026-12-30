@@ -1,4 +1,6 @@
-import type { Market } from "./types";
+import type { Market, Product } from "./types";
+import { freshness, usableForSuggestion, type Freshness } from "./freshness";
+import { priceValid } from "./compare";
 
 /**
  * Auswählbare Märkte mit getrennten Quellen je Format.
@@ -101,10 +103,35 @@ export const MARKETS: Market[] = [
 export const marketById = (id: string) => MARKETS.find((m) => m.id === id);
 
 /** Klare Unterscheidung: fehlende Preisdaten bedeuten nicht, dass das Produkt im Markt fehlt. */
-export function missingOfferMessage(market: Market, reason: "keine-daten" | "nicht-gefunden" | undefined): string {
-  if (reason === "keine-daten") return "Keine Preisdaten für diesen Markt vorhanden";
-  if (market.coverage === "teilsortiment") {
-    return "Kein Preis im erfassten Teilsortiment – heißt nicht, dass es vor Ort nicht erhältlich ist";
+export function missingOfferMessage(
+  market: Market,
+  reason: "keine-daten" | "nicht-gefunden" | undefined,
+  context: { loading?: boolean; loadFailed?: boolean; fetchedAt?: Date; hasValid?: boolean; lastError?: string; now?: Date } = {},
+): string {
+  if (context.loading) return "Preisdaten werden geladen …";
+  if (!market.dataKey) return "Für diesen Markt ist noch keine Preisquelle angebunden.";
+  if (context.loadFailed) return "Preisdaten konnten nicht geladen werden. Bitte lade die Seite erneut.";
+  const updateHint = context.lastError ? " Die letzte Preisaktualisierung ist fehlgeschlagen." : "";
+  if (reason === "keine-daten") return "Keine Preisdaten für diesen Markt vorhanden." + updateHint;
+  if (context.fetchedAt && !usableForSuggestion(freshness(context.fetchedAt, context.now))) {
+    return "Der gespeicherte Preisstand ist nicht aktuell genug (maximal 48 Stunden). Deshalb kein Preisvorschlag." + updateHint;
   }
-  return "Kein passender Preis in den Online-Daten – kann vor Ort dennoch erhältlich sein";
+  if (context.hasValid === false) return "Der gespeicherte Stand enthält derzeit keine Preise im gültigen Zeitraum. Eine neue Preisaktualisierung ist nötig." + updateHint;
+  if (market.coverage === "teilsortiment") {
+    return "Kein passendes Produkt im erfassten Teilsortiment gefunden. Das Produkt kann vor Ort trotzdem erhältlich sein." + updateHint;
+  }
+  return "Kein passendes Produkt in den erfassten Online-Daten gefunden. Das Produkt kann vor Ort trotzdem erhältlich sein." + updateHint;
+}
+
+/** Erklärt nur die bestehende Preisfreigabe; verändert keine Vergleichsregel. */
+export function offerPriceMessage(product: Product, age: Freshness, now: Date): string | null {
+  if (!priceValid(product, now)) {
+    const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Vienna" }).format(now);
+    if (product.validFrom && product.validFrom > day) return `Preis erst ab ${product.validFrom.split("-").reverse().join(".")} gültig. Noch kein Preisvorschlag.`;
+    return `Preisstand abgelaufen (geprüft bis ${product.validUntil?.split("-").reverse().join(".")}). Ohne neue Prüfung kein Preisvorschlag.`;
+  }
+  if (!usableForSuggestion(age)) return age === "aelter"
+    ? "Preisstand älter als 48 Stunden. Deshalb kein Preisvorschlag."
+    : "Preisstand nicht ausreichend aktuell. Deshalb kein Preisvorschlag.";
+  return null;
 }

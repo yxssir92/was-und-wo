@@ -5,8 +5,8 @@ import { productAttributeTags } from "./lib/categories";
 import { analyzeSingleMarketOptions, compareItem, priceValid, splitList, STATUS_LABEL, type Offer } from "./lib/compare";
 import { countDropPercent, indexHasValidPrices, loadStore, loadStoreIndex } from "./lib/data";
 import { baseLabel, euro, formatAmount, purchaseQuantityLabel, quantityLabel, unitPriceLabel } from "./lib/format";
-import { formatDateTime, freshness, FRESHNESS_LABEL, usableForSuggestion } from "./lib/freshness";
-import { MARKETS, missingOfferMessage } from "./lib/markets";
+import { formatDateTime, freshness, usableForSuggestion } from "./lib/freshness";
+import { MARKETS, missingOfferMessage, offerPriceMessage } from "./lib/markets";
 import { emptyList, loadState, newId, saveState } from "./lib/storage";
 import type { DesiredQuantity, ListItem, Market, StoreData, StoreIndex } from "./lib/types";
 
@@ -35,7 +35,7 @@ function ProductTags({ tags }: { tags: string[] }) {
 function OfferDetails({ offer, desired }: { offer: Offer; desired: DesiredQuantity | null }) {
   return <div className="offer-details">
     <span>{STATUS_LABEL[offer.status]} · {quantityLabel(offer.product)}{desired && !offer.product.soldByWeight ? ` · benötigt: ${offer.packsNeeded} × (${formatAmount(offer.boughtQuantity, offer.product.unit)})` : ""}</span>
-    <span>{FRESHNESS_LABEL[offer.freshness]} · {formatDateTime(offer.fetchedAt)}</span>
+    <span>Erfasst: {formatDateTime(offer.fetchedAt)}</span>
     {offer.market.priceScope && <span className="price-scope">{offer.market.priceScope}</span>}
     {offer.market.note && <span>{offer.market.note}</span>}
     {offer.product.validFrom && <span>Gültig ab {offer.product.validFrom.split("-").reverse().join(".")}</span>}
@@ -108,7 +108,7 @@ export default function App() {
       setData((prev) => {
         const next = new Map(prev);
         for (const [key, store] of results) if (store) next.set(key, store);
-        return next;
+        return next.size === prev.size ? prev : next;
       });
       setLoadingKeys((prev) => {
         const next = new Set(prev);
@@ -205,15 +205,20 @@ export default function App() {
     }
     return null;
   }
+  function marketLoadFailed(market: Market) {
+    return !!market.dataKey && indexLoaded && state.selectedMarkets.includes(market.id) &&
+      !loadingKeys.has(market.dataKey) && !data.has(market.dataKey);
+  }
   function marketStatus(market: Market) {
     if (!market.dataKey) return "Keine Preisdaten";
-    if (!indexLoaded && loadingKeys.has(market.dataKey)) return "Wird geladen …";
+    if (!indexLoaded || loadingKeys.has(market.dataKey)) return "Wird geladen …";
+    if (marketLoadFailed(market)) return "Preisdaten konnten nicht geladen werden";
     const meta = marketMeta(market);
     if (!meta) return !indexLoaded ? "Wird geladen …" : "Keine Preisdaten";
     if ((market.dataKey.endsWith("catalog") || market.dataKey === "hofer" || market.dataKey === "lidl") && !meta.hasValid) {
-      return `${meta.count.toLocaleString("de-AT")} Artikel · Kein gültiger Tagespreis`;
+      return `${meta.count.toLocaleString("de-AT")} Artikel · Keine derzeit gültigen Preise`;
     }
-    return `${meta.count.toLocaleString("de-AT")} Artikel · ${FRESHNESS_LABEL[freshness(meta.fetchedAt, now)]}`;
+    return `${meta.count.toLocaleString("de-AT")} Artikel · ${usableForSuggestion(freshness(meta.fetchedAt, now)) ? "Preisstand aktuell" : "Preisstand nicht aktuell"}`;
   }
   function changeView(next: View) { navigation.current!.navigate(next); }
   function checkItem(id: string, event: ChangeEvent<HTMLInputElement>) {
@@ -285,7 +290,7 @@ export default function App() {
             <div className="section-heading"><h2 id="markets-title">Deine Märkte</h2><span className="muted">{selected.length} ausgewählt</span></div>
             <div className="market-grid">{MARKETS.map((market) => {
               const meta = marketMeta(market);
-              const current = meta && usableForSuggestion(freshness(meta.fetchedAt, now)) && meta.hasValid;
+              const current = meta && usableForSuggestion(freshness(meta.fetchedAt, now)) && meta.hasValid && !marketLoadFailed(market);
               return <label className={`market-choice ${state.selectedMarkets.includes(market.id) ? "selected" : ""}`} key={market.id}>
                 <div className="market-choice-top"><MarketName market={market} /><input type="checkbox" checked={state.selectedMarkets.includes(market.id)} onChange={(event) => {
                   const isChecked = event.target.checked;
@@ -295,8 +300,8 @@ export default function App() {
                 {market.priceScope && <span className="price-scope">{market.priceScope}</span>}
                 <small>{market.note}</small>
                 {meta && <small>Erfasst: {formatDateTime(meta.fetchedAt)}</small>}
-                {meta?.lastError && <small className="monitor-error">Letzter Abruf fehlgeschlagen – Vorstand aktiv</small>}
-                {meta?.drop !== null && meta?.drop !== undefined && <small className="monitor-error">Auffällig: −{meta.drop} % weniger Artikel</small>}
+                {meta?.lastError && <small className="monitor-error">Letzte Preisaktualisierung fehlgeschlagen. Angezeigt wird der letzte gespeicherte Stand.</small>}
+                {meta?.drop !== null && meta?.drop !== undefined && <small className="monitor-error">Auffällig: {meta.drop} % weniger Artikel im erfassten Datenbestand</small>}
               </label>;
             })}</div>
           </section>
@@ -351,7 +356,7 @@ export default function App() {
                       <small>{desired ? `für ${formatAmount(desired.quantity, desired.unit)}` : chosen.product.soldByWeight ? "/ kg" : "/ Packung"}</small>
                     </strong>
                     {chosen.market.priceScope && <span className="price-scope">{chosen.market.priceScope}</span>}
-                  </div> : <span className="badge warning">Kein gültiger Preis in Daten</span>}
+                  </div> : <span className="badge warning">Kein aktueller Preisvorschlag</span>}
                 </div>
                 {chosen && <div className="chosen-product">
                   <span className="product-description">
@@ -374,6 +379,7 @@ export default function App() {
                 <details><summary>Alle {selected.length} Märkte & Produktdetails <span aria-hidden="true">＋</span></summary><div className="offers">{selected.map((market) => {
                   const offer = comparison.offers.get(market.id);
                   const valid = offer && usableForSuggestion(offer.freshness) && priceValid(offer.product, now);
+                  const explanation = offer ? offerPriceMessage(offer.product, offer.freshness, now) : null;
                   return <div className={`offer ${chosen?.market.id === market.id ? "is-chosen" : ""}`} key={market.id}>
                     <div className="offer-market">
                       <MarketName market={market} />
@@ -385,7 +391,8 @@ export default function App() {
                         <strong>{offer.product.brand && !offer.product.name.toLowerCase().includes(offer.product.brand.toLowerCase()) ? `${offer.product.brand} · ` : ""}{offer.product.name}</strong>
                         <ProductTags tags={productAttributeTags(offer.product)} />
                         <OfferDetails offer={offer} desired={desired} />
-                        {!priceValid(offer.product, now) && <span className="badge warning">{market.dataKey?.endsWith("catalog") ? "Kein freigegebener Tagespreis" : "Außerhalb des Preiszeitraums"}</span>}
+                        {explanation && <p className="price-explanation">{explanation}</p>}
+                        {marketMeta(market)?.lastError && <p className="price-explanation">Die letzte Preisaktualisierung ist fehlgeschlagen. Hier steht der zuletzt gespeicherte Preis; seine Gültigkeit wird weiterhin geprüft.</p>}
                       </div>
                       <div className="offer-price">
                         <strong>{euro(desired ? offer.purchaseTotal : offer.product.price)}</strong>
@@ -393,13 +400,13 @@ export default function App() {
                         <span>{unitPriceLabel(offer.product)}</span>
                         <button className="small-button" disabled={!valid || comparison.chosen === market.id} onClick={() => updateItem(comparison.item.id, { marketOverride: market.id })}>{!valid ? "Nicht empfohlen" : comparison.chosen === market.id ? "Gewählt" : "Hier kaufen"}</button>
                       </div>
-                    </> : <p className="muted missing-gap">{missingOfferMessage(market, comparison.missing.get(market.id))}</p>}
+                    </> : <p className="price-explanation missing-gap">{missingOfferMessage(market, comparison.missing.get(market.id), { ...marketMeta(market), now, loading: !indexLoaded || !!market.dataKey && loadingKeys.has(market.dataKey), loadFailed: marketLoadFailed(market) })}</p>}
                   </div>;
                 })}</div></details>
                 {comparison.item.marketOverride && <button className="text-button reset-choice" onClick={() => updateItem(comparison.item.id, { marketOverride: undefined })}>Automatischen Vorschlag verwenden</button>}
               </article>;
             })}</div>
-            <div className="bottom-action"><p className="muted">{split.unassigned.length ? `${split.unassigned.length} ${split.unassigned.length === 1 ? "Eintrag" : "Einträge"} ohne gültigen Preis in den Daten.` : "Für alle Einträge gibt es einen Vorschlag."}</p><button className="primary" disabled={loading || !selected.length} onClick={() => changeView("split")}>Einkauf aufteilen →</button></div>
+            <div className="bottom-action"><p className="muted">{split.unassigned.length ? `${split.unassigned.length} ${split.unassigned.length === 1 ? "Eintrag" : "Einträge"} ohne aktuellen Preisvorschlag.` : "Für alle Einträge gibt es einen Vorschlag."}</p><button className="primary" disabled={loading || !selected.length} onClick={() => changeView("split")}>Einkauf aufteilen →</button></div>
           </>}
         </>}
 
@@ -412,9 +419,9 @@ export default function App() {
               </div>
               <strong>{euro(group.total)}</strong>
             </div>
-            <ul className="split-items">{group.entries.map(({ comparison, offer, total }) => <li key={comparison.item.id} className={comparison.item.checked ? "checked" : ""}><label className="check-target"><input type="checkbox" aria-label={`${comparison.item.term} bei ${group.market.name} abhaken`} checked={!!comparison.item.checked} onChange={(event) => checkItem(comparison.item.id, event)} /></label><div><strong>{purchaseQuantityLabel(offer.product, comparison.item.count, comparison.desiredQuantity)} {comparison.item.term}</strong><span>{offer.product.brand && !offer.product.name.toLowerCase().includes(offer.product.brand.toLowerCase()) ? `${offer.product.brand} · ` : ""}{offer.product.name} · {offer.product.soldByWeight ? `Lose Ware · geschätzt für ${purchaseQuantityLabel(offer.product, comparison.item.count, comparison.desiredQuantity)}` : comparison.desiredQuantity ? `${offer.packsNeeded} × ${quantityLabel(offer.product)}` : quantityLabel(offer.product)}</span><span>{FRESHNESS_LABEL[offer.freshness]} · {formatDateTime(offer.fetchedAt)}</span></div><strong>{euro(total)}</strong></li>)}</ul>
+            <ul className="split-items">{group.entries.map(({ comparison, offer, total }) => <li key={comparison.item.id} className={comparison.item.checked ? "checked" : ""}><label className="check-target"><input type="checkbox" aria-label={`${comparison.item.term} bei ${group.market.name} abhaken`} checked={!!comparison.item.checked} onChange={(event) => checkItem(comparison.item.id, event)} /></label><div><strong>{purchaseQuantityLabel(offer.product, comparison.item.count, comparison.desiredQuantity)} {comparison.item.term}</strong><span>{offer.product.brand && !offer.product.name.toLowerCase().includes(offer.product.brand.toLowerCase()) ? `${offer.product.brand} · ` : ""}{offer.product.name} · {offer.product.soldByWeight ? `Lose Ware · geschätzt für ${purchaseQuantityLabel(offer.product, comparison.item.count, comparison.desiredQuantity)}` : comparison.desiredQuantity ? `${offer.packsNeeded} × ${quantityLabel(offer.product)}` : quantityLabel(offer.product)}</span><span>Erfasst: {formatDateTime(offer.fetchedAt)}</span></div><strong>{euro(total)}</strong></li>)}</ul>
           </section>)}
-          {split.unassigned.length > 0 && <section className="panel unassigned"><h2>Noch offen (kein Preis in den Daten)</h2><p>Für diese Einträge gibt es in den erfassten Online-Daten deiner Märkte keinen gültigen Preis. Das bedeutet nicht, dass die Produkte im Markt nicht erhältlich sind.</p><ul>{split.unassigned.map((c) => <li key={c.item.id}><label className="check-target"><input type="checkbox" checked={!!c.item.checked} aria-label={`${c.item.term} abhaken`} onChange={(event) => checkItem(c.item.id, event)} /></label><span>{purchaseQuantityLabel(c.offers.values().next().value?.product, c.item.count, c.desiredQuantity)} {c.item.term}</span></li>)}</ul></section>}
+          {split.unassigned.length > 0 && <section className="panel unassigned"><h2>Noch offen – ohne aktuellen Preisvorschlag</h2><p>Ein Preis fehlt, ist nicht mehr gültig oder passt nicht zum gewünschten Produkt. Die Gründe je Markt stehen im Preisvergleich. Die Einträge bleiben auf deiner Liste; die Produkte können vor Ort trotzdem erhältlich sein.</p><ul>{split.unassigned.map((c) => <li key={c.item.id}><label className="check-target"><input type="checkbox" checked={!!c.item.checked} aria-label={`${c.item.term} abhaken`} onChange={(event) => checkItem(c.item.id, event)} /></label><span>{purchaseQuantityLabel(c.offers.values().next().value?.product, c.item.count, c.desiredQuantity)} {c.item.term}</span></li>)}</ul></section>}
           {!list.items.length && <div className="panel empty-state"><h2>Noch nichts zum Aufteilen.</h2><button className="primary" onClick={() => changeView("list")}>Liste erstellen →</button></div>}
           </div>
           <aside className="summary-panel">
@@ -440,7 +447,7 @@ export default function App() {
             </div>}
             {hasManualOverrides && <button className="text-button" onClick={resetOverrides}>Wieder automatisch günstig aufteilen</button>}
 
-            <p className="summary-footnote">{split.unassigned.length > 0 && `${split.unassigned.length} ${split.unassigned.length === 1 ? "Eintrag ohne Preis ist" : "Einträge ohne Preis sind"} nicht enthalten. `}Ganze Packungen; lose Ware mit geschätztem Gewicht. Der tatsächliche Preis richtet sich nach dem gewogenen Gewicht. Unterschiedliche Produkte. Online-Preise können vom Filialpreis abweichen. Pfand ist nicht vereinheitlicht und kann hinzukommen.</p>
+            <p className="summary-footnote">{split.unassigned.length > 0 && `${split.unassigned.length} ${split.unassigned.length === 1 ? "Eintrag ohne aktuellen Preisvorschlag ist" : "Einträge ohne aktuellen Preisvorschlag sind"} nicht enthalten. `}Ganze Packungen; lose Ware mit geschätztem Gewicht. Der tatsächliche Preis richtet sich nach dem gewogenen Gewicht. Unterschiedliche Produkte. Online-Preise können vom Filialpreis abweichen. Pfand ist nicht vereinheitlicht und kann hinzukommen.</p>
             {checked > 0 && <button className="text-button" onClick={resetChecks}>Alle Haken zurücksetzen</button>}
             <button className="secondary wide" onClick={() => changeView("compare")}>Vergleich ansehen</button>
           </aside>
@@ -461,21 +468,23 @@ export default function App() {
             const hasValid = store ? store.products.some((p) => priceValid(p, now)) : entry ? indexHasValidPrices(entry, now) : false;
             const fresh = fetchedAt ? freshness(fetchedAt, now) : "veraltet";
             const drop = entry ? countDropPercent(entry) : null;
-            const ok = fetchedAt && usableForSuggestion(fresh) && hasValid && !entry?.lastError && drop === null;
+            const fileFailed = marketLoadFailed(m);
+            const ok = fetchedAt && usableForSuggestion(fresh) && hasValid && !entry?.lastError && drop === null && !fileFailed;
             return <div key={m.id} className={`monitor-card ${ok ? "" : "has-warning"}`}>
               <div className="monitor-top">
                 <strong><MarketName market={m} /></strong>
                 <span className={`badge ${ok ? "" : "warning"}`}>
-                  {!fetchedAt ? "Keine Daten" : entry?.lastError ? "Abruffehler" : !usableForSuggestion(fresh) ? FRESHNESS_LABEL[fresh] : !hasValid ? "Kein Tagespreis" : drop !== null ? `−${drop} % Artikel` : "Aktuell"}
+                  {fileFailed ? "Preisdatei nicht geladen" : !fetchedAt ? "Keine Daten" : entry?.lastError ? "Aktualisierung fehlgeschlagen" : !usableForSuggestion(fresh) ? "Preisstand nicht aktuell" : !hasValid ? "Keine derzeit gültigen Preise" : drop !== null ? `Weniger Preisdaten (${drop} %)` : "Aktuell"}
                 </span>
               </div>
               {m.priceScope && <span className="price-scope">{m.priceScope}</span>}
               <p>{store?.source ?? entry?.source ?? "Keine Daten geladen."}</p>
+              {fileFailed && <p className="price-explanation">{missingOfferMessage(m, "keine-daten", { loadFailed: true })}</p>}
               {fetchedAt && <small>
-                Letzter erfolgreicher Abruf: <strong>{formatDateTime(fetchedAt)}</strong> · {count.toLocaleString("de-AT")} gültige Artikel
+                Letzter erfolgreicher Abruf: <strong>{formatDateTime(fetchedAt)}</strong> · {count.toLocaleString("de-AT")} gespeicherte Artikel
                 {entry?.previousCount !== undefined && entry.previousCount !== count ? ` (vorher ${entry.previousCount.toLocaleString("de-AT")})` : ""}
               </small>}
-              {entry?.lastError && <small className="monitor-error">Letzter Fehler ({entry.lastAttemptAt ? formatDateTime(entry.lastAttemptAt) : "zuletzt"}): {entry.lastError}</small>}
+              {entry?.lastError && <><p className="price-explanation">Die letzte Preisaktualisierung ist fehlgeschlagen. Der letzte gespeicherte Stand bleibt sichtbar; empfohlen werden weiterhin nur aktuelle, gültige Preise.</p><details><summary>Fehlerdetails anzeigen</summary><small className="monitor-error">Letzter Versuch ({entry.lastAttemptAt ? formatDateTime(entry.lastAttemptAt) : "zuletzt"}): {entry.lastError}</small></details></>}
             </div>;
           })}</div>
 
