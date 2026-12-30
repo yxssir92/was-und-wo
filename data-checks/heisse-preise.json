@@ -1,14 +1,14 @@
 {
-  "checkedAt": "2026-12-30T04:40:26.043Z",
-  "exportLastModified": "Tue, 29 Dec 2026 05:02:27 GMT",
+  "checkedAt": "2026-12-30T12:59:10.138Z",
+  "exportLastModified": "Wed, 30 Dec 2026 05:04:07 GMT",
   "source": "https://heisse-preise.io/data/latest-canonical.json",
   "note": "Nur Quellenprüfung. Preisänderungsdatum und Exportdatum sind keine bestätigten Beobachtungszeitpunkte. Keine Preise übernommen.",
   "stores": {
     "billa": {
       "country": "AT",
       "products": 20067,
-      "notMarkedUnavailable": 10664,
-      "latestPriceChange": "2026-12-29"
+      "notMarkedUnavailable": 10659,
+      "latestPriceChange": "2026-12-30"
     },
     "spar": {
       "country": "AT",
@@ -90,42 +90,11 @@
     }
   },
   "comparison": {
-    "directFetchedAt": "2026-12-30T04:29:29.714Z",
+    "directFetchedAt": "2026-12-30T12:54:54.043Z",
     "samePack": 9571,
-    "samePrice": 9561,
-    "differentPrice": 10,
+    "samePrice": 9571,
+    "differentPrice": 0,
     "conditionalSkipped": 389,
-    "examples": [
-      {
-        "id": "00-255242",
-        "name": "Aberlour Single Malt Whisky 12yo",
-        "exportCents": 5890,
-        "directCents": 6190
-      },
-      {
-        "id": "00-873997",
-        "name": "BILLA immer gut Rote Rüben gekocht",
-        "exportCents": 169,
-        "directCents": 219
-      },
-      {
-        "id": "00-865098",
-        "name": "Jura Journey",
-        "exportCents": 3368,
-        "directCents": 3518
-      },
-      {
-        "id": "00-614971",
-        "name": "Reisetbauer Blue Gin",
-        "exportCents": 2035,
-        "directCents": 2188
-      },
-      {
-        "id": "00-610262",
-        "name": "Schlumberger Gold Secco",
-        "exportCents": 997,
-        "directCents": 974
-      }
-    ]
+    "examples": []
   }
 }
