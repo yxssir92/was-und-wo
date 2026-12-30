@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fetchHofer, fetchLidl } from "./catalog-data.mjs";
-import { fetchMpreis, fetchDm, fetchBipa } from "./shop-data.mjs";
+import { fetchDm, fetchBipa } from "./shop-data.mjs";
 import { fetchSparCatalog, SPAR_BRANCHES } from "./format-data.mjs";
 
 const OUT_DIR = path.resolve("public/data");
@@ -181,7 +181,6 @@ const STORES = {
   },
   hofer: { source: "HOFER Website (hofer.at) – öffentlich gelistetes Teilsortiment mit eindeutiger Packungsgröße", fetch: () => fetchHofer((url) => getBody(url, "text")) },
   lidl: { source: "LIDL Website (lidl.at) – gelistete Filialangebote, nur einheitliche Regionalpreise und normale Einzelpreise", fetch: () => fetchLidl((url) => getBody(url, "text")) },
-  mpreis: { source: "MPREIS Website – reguläre Standardpreise ohne Filialwahl; Teilsortiment aus öffentlichen Kategorieseiten", fetch: () => fetchMpreis((url) => getBody(url, "text")) },
   dm: { source: "dm Österreich – öffentlicher at-Katalog, Ernährung mit eindeutiger Packung und Einzelpreis; keine bestätigte Filialverfügbarkeit", fetch: () => fetchDm((url) => getBody(url)) },
   bipa: { source: "BIPA Österreich – reguläre Ernährungspreise aus öffentlichen Kategorieseiten; Teilsortiment ohne reine Online-/Aktions-/Kartenangebote", fetch: () => fetchBipa((url) => getBody(url, "text")) },
   billapluscatalog: { source: "BILLA Online-Shop mit BILLA-PLUS-Abholmarkt 00-1400 – Referenz Hütteldorfer Straße 112, 1140 Wien; geprüfte Packungs-/Kilopreise nur am Abrufstag für den Vergleich freigegeben; keine Zusage für Regal-, Liefer- oder andere Filialpreise", fetch: () => fetchBillaPlusCatalog() },

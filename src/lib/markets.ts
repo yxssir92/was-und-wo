@@ -19,11 +19,8 @@ export const MARKETS: Market[] = [
   { id: "hofer", name: "HOFER", dataKey: "hofer", color: "#1b3c8c", note: "Öffentlich gelistetes Teilsortiment auf hofer.at; nur eindeutige Packungsgrößen" },
   { id: "lidl", name: "LIDL", dataKey: "lidl", color: "#0050aa", note: "Online gelistete Filialangebote; Teilsortiment, Aktionszeitraum beachten" },
   { id: "penny", name: "PENNY", dataKey: "penny", color: "#cd1414", note: "Nur das online gelistete Teilsortiment" },
-  { id: "mpreis", name: "MPREIS", dataKey: "mpreis", color: "#243b31", note: "Öffentliche Standardpreise ohne Filialwahl; reguläre Einzelpreise, Teilsortiment" },
-  { id: "unimarkt", name: "UNIMARKT", dataKey: null, color: "#243b31", note: "Der frühere Onlineshop zeigt eine Schließungsseite; keine aktuellen Preise angebunden" },
   { id: "dm", name: "dm", dataKey: "dm", color: "#243b31", note: "Drogerie Österreich: öffentliche Ernährungspreise; keine bestätigte Filialverfügbarkeit" },
   { id: "bipa", name: "BIPA", dataKey: "bipa", color: "#243b31", note: "Drogerie Österreich: reguläre Ernährungspreise, Teilsortiment; keine reinen Online-Angebote" },
-  { id: "mueller", name: "Müller", dataKey: null, color: "#243b31", note: "Drogerie Österreich. Direkter Shopabruf geschützt (HTTP 403); keine aktuelle Preisquelle angebunden" },
 ];
 
 export const marketById = (id: string) => MARKETS.find((m) => m.id === id);
