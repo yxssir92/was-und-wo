@@ -11,7 +11,7 @@ Prüfstand: 30.12.2026. Dieser Bericht ergänzt die früheren [Shopimporte](DIRE
 | INTERSPAR | Schottentor, Schottengasse 6–8, 1010, Markt 8200 | `intersparcatalog` | 599 |
 | BILLA PLUS | Abholshop Hütteldorfer Straße 112, 1140, Markt 00-1400 | `billapluscatalog` | 9.409 |
 
-Die drei SPAR-Referenzfilialen wurden vom Nutzer ausdrücklich freigegeben. Für den PLUS-Abholshop wurde ebenfalls eine klar benannte Wiener Referenz gewählt. Markt-IDs und gespeicherte Listen bleiben unverändert. Die vier alten `...offers.json` und der historische `spar.json` bleiben als frühere Beobachtungen erhalten und werden für diese Vorschläge nicht mehr geladen.
+Die vier angegebenen Wiener Standorte dienen als getrennte Referenzen. Markt-IDs und gespeicherte Listen bleiben unverändert. Die vier alten `...offers.json` und der historische `spar.json` bleiben als frühere Beobachtungen erhalten und werden für diese Vorschläge nicht mehr geladen.
 
 Die Referenz steht in der Marktauswahl, bei jedem aufgeklappten Vergleichsangebot sowie in den Datenhinweisen. Es gibt keine Zusage für andere Filialen oder österreichweit einheitliche Preise. PLUS-Abholshoppreise sind nicht als bestätigte Regal- oder Lieferpreise ausgewiesen. Diese Unterscheidung erscheint zusätzlich auf den Arbeitsansichten.
 
@@ -45,7 +45,7 @@ Ein allgemeiner, öffentlich zugesagter PLUS-Datenzugang oder eine Datenlizenz i
 
 ## Tagesablauf und Fehlerfälle
 
-`npm run data` enthält weiterhin elf aktive Quellen. Die vier aktiven Quellenschlüssel wechseln von `...offers` auf `...catalog`; App-Markt-IDs, Preisberechnung und Speicherformat bleiben erhalten. Einzelabruf:
+`npm run data` enthält lokal weiterhin elf aktive Quellen. GitHub fragt gezielt nur die acht dort erfolgreich erreichbaren Quellen einschließlich BILLA PLUS ab. Die vier aktiven Quellenschlüssel wechseln von `...offers` auf `...catalog`; App-Markt-IDs, Preisberechnung und Speicherformat bleiben erhalten. Einzelabruf:
 
 ```sh
 npm run data -- sparcatalog eurosparcatalog intersparcatalog billapluscatalog
@@ -53,9 +53,11 @@ npm run data -- sparcatalog eurosparcatalog intersparcatalog billapluscatalog
 
 Zwischen SPAR-Anfragen liegen mindestens fünf Sekunden. Der erste schnellere Versuch traf eine HTTP-429-Ratenbegrenzung und wurde ohne Teilbestand verworfen. `Retry-After` wird beachtet; eine noch laufende Wartefrist sperrt im selben Prozess auch weitere Abrufe derselben Quelle. Fehlende Seiten, doppelte Seiten, widersprüchliche Packungen/Preise, geänderte Referenzdaten oder überschrittene Grenzen brechen den jeweiligen Import ab. Ein Preisstand wird erst nach vollständiger Prüfung atomar ersetzt. Alte Datei und Zeitstempel bleiben bei Fehlern erhalten.
 
+**Ausführungsort:** Die öffentlichen SPAR-Produktabfragen funktionieren vom geprüften Mac aus, im GitHub-Runner jedoch nicht. Schutzantworten werden nicht umgangen. Eine automatische lokale Ausführung benötigt einen laufenden Mac und Codex.
+
 Ohne erfolgreiche Tagesaktualisierung bleiben alle Listeneinträge erhalten, aber die abgelaufenen Preise werden auch bei gespeicherter manueller Zuordnung nicht vorgeschlagen. Die Marktauswahl zeigt bei diesen Beständen „Kein gültiger Tagespreis“, statt nur auf das junge Abrufdatum zu vertrauen.
 
-Der vorhandene GitHub-Workflow läuft weiterhin täglich um 05:20 UTC. Der Zeitrahmen ist für die langsamen Abrufe auf 45 Minuten erhöht. Erfolgreiche Preisdateien werden vor der Pages-Veröffentlichung per Bot-Commit erhalten. Code-Pushes bauen und veröffentlichen den eingecheckten geprüften Preisstand; neue Shopabrufe laufen beim täglichen Termin oder bei manuell gestartetem Workflow. GitHub kann geplante Läufe verzögern oder auslassen. Keine Garantie für einen dauerhaft unveränderten, öffentlich erreichbaren Endpunkt oder eine Datenlizenz.
+Der vorhandene GitHub-Workflow läuft weiterhin täglich um 05:20 UTC. Der Zeitrahmen bleibt 15 Minuten, weil die langsamen SPAR-Abfragen dort nach dem bestätigten HTTP 403 ausgelassen werden. Erfolgreiche Preisdateien werden vor der Pages-Veröffentlichung per Bot-Commit erhalten. Code-Pushes bauen und veröffentlichen den eingecheckten geprüften Preisstand; neue Shopabrufe laufen beim täglichen Termin oder bei manuell gestartetem Workflow. GitHub kann geplante Läufe verzögern oder auslassen. Keine Garantie für einen dauerhaft unveränderten, öffentlich erreichbaren Endpunkt oder eine Datenlizenz.
 
 ## Tatsächlich durchgeführte Prüfungen
 
@@ -67,5 +69,7 @@ Der vorhandene GitHub-Workflow läuft weiterhin täglich um 05:20 UTC. Der Zeitr
 - Chrome bei 320, 390, 768 und 1440 Pixeln: alle vier Ansichten, Referenzhinweise, fünf zugeordnete und ein offener Testartikel, korrekte Mengen/Summen, gespeicherte Häkchen und Marktauswahl. Kein horizontales Überlaufen und keine JavaScript-Fehler.
 - Mit Browseruhr nach Wiener Mitternacht: alle sechs Einträge bleiben erhalten, keine abgelaufenen Preisvorschläge, Marktauswahl zeigt fehlende Tagesfreigabe.
 - Browserprüfung erfolgte mit reduzierter Bewegung; Navigation und Animationslogik wurden nicht verändert.
+- [GitHub-Tageslauf](https://github.com/yxssir92/was-und-wo/actions/runs/52678933743): acht Direktquellen inklusive 9.409 PLUS-Preisen erfolgreich, Bot-Commit und Veröffentlichung bestätigt. Alle drei SPAR-Produktabfragen antworteten dort mit HTTP 403; die lokal geprüften Dateien blieben unverändert. Ein grüner Gesamtworkflow wurde ausdrücklich nicht als Beleg für erfolgreiche SPAR-Abrufe gewertet.
+- Die Datumsvalidierung für PLUS verwirft auch unbekannte oder unmögliche Originaldaten vor der Tagesfreigabe. Ein erneuter Liveabgleich mit dieser strengeren Prüfung ergab denselben Bestand von 9.409 Produkten.
 
 Nicht geprüft: echte Regalpreise, Safari und ein physisches Smartphone. Öffentlicher technischer Zugriff bestätigt keine Wiederverwendungslizenz.

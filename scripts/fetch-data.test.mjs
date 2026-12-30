@@ -47,7 +47,7 @@ test("Lose Ware verwendet einen bestätigten Kilopreis statt einer erfundenen Pa
 test("PLUS: gedruckter Grundpreis bestätigt den Einzelpreis, Tagesgrenze verlängert keine Aktion", () => {
   const now = new Date("2026-12-30T12:00Z"), p = item({ regular: { value: 199, perStandardizedQuantity: 199 }, validityEnd: "2027-01-05" });
   assert.equal(mapBillaPlus(p, now)[12], "2026-12-30");
-  for (const extra of [{ validityStart: "2026-12-31" }, { validityEnd: "2026-12-29" }, { basePriceFactor: true }, { basePriceFactor: "?" }, { regular: { value: 199, perStandardizedQuantity: 999 } }]) assert.equal(mapBillaPlus({ ...p, price: { ...p.price, ...extra } }, now), null);
+  for (const extra of [{ validityStart: "2026-12-31" }, { validityEnd: "2026-12-29" }, { validityEnd: "unbekannt" }, { validityEnd: "2026-02-30" }, { validityEnd: false }, { basePriceFactor: true }, { basePriceFactor: "?" }, { regular: { value: 199, perStandardizedQuantity: 999 } }]) assert.equal(mapBillaPlus({ ...p, price: { ...p.price, ...extra } }, now), null);
   const conditional = item({ regular: { value: 99, promotionType: "FROM", promotionText: "ab 2", perStandardizedQuantity: 99 }, standard: { value: 149, perStandardizedQuantity: 149 } });
   assert.equal(mapBillaPlus(conditional, now)[3], 149);
   conditional.price.standard.perStandardizedQuantity = 99;

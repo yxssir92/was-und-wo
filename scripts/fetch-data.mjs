@@ -119,6 +119,8 @@ export function mapRewe(item, baseUrl) {
 export function mapBillaPlus(item, now = new Date()) {
   const row = mapRewe(item, "https://shop.billa.at");
   if (!row || !Number.isSafeInteger(row[3]) || !Number.isSafeInteger(row[4])) return null;
+  if (row.slice(11, 13).some((value) => value !== "" && (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value))) return null;
   const p = item.price, reference = row[8] ? p.standard : p.regular;
   const base = ["string", "number"].includes(typeof p.basePriceFactor) ? normUnit(p.baseUnitShort, Number(p.basePriceFactor)) : null;
   if (!base || !Number.isFinite(base.quantity) || base.quantity <= 0 || base.unit !== row[6] || !Number.isInteger(reference?.perStandardizedQuantity) || reference.perStandardizedQuantity <= 0 ||
@@ -184,7 +186,7 @@ const STORES = {
   bipa: { source: "BIPA Österreich – reguläre Ernährungspreise aus öffentlichen Kategorieseiten; Teilsortiment ohne reine Online-/Aktions-/Kartenangebote", fetch: () => fetchBipa((url) => getBody(url, "text")) },
   billapluscatalog: { source: "BILLA Online-Shop mit BILLA-PLUS-Abholmarkt 00-1400 – Referenz Hütteldorfer Straße 112, 1140 Wien; geprüfte Packungs-/Kilopreise nur am Abrufstag für den Vergleich freigegeben; keine Zusage für Regal-, Liefer- oder andere Filialpreise", fetch: () => fetchBillaPlusCatalog() },
   ...Object.fromEntries(Object.entries(SPAR_BRANCHES).map(([format, branch]) => [`${format}catalog`, {
-    source: `${format.toUpperCase()} Produktwelt – Referenzfiliale ${branch.post} Wien, ${branch.address} (Markt ${branch.id}); geprüfte Lebensmittelkategorien, reguläre Packungspreise nur am Quelltag gültig; kein Vollsortiment und keine Zusage für andere Filialen`,
+    source: `${format.toUpperCase()} Produktwelt – lokaler Tagesabruf, Referenzfiliale ${branch.post} Wien, ${branch.address} (Markt ${branch.id}); geprüfte Lebensmittelkategorien, reguläre Packungspreise nur am Quelltag gültig; kein Vollsortiment und keine Zusage für andere Filialen`,
     fetch: () => fetchSparCatalog(format, async (url) => { await sleep(5000); return getBody(url); }),
   }])),
 };
