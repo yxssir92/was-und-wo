@@ -1,14 +1,14 @@
 {
-  "checkedAt": "2026-12-30T20:45:55.598Z",
-  "exportLastModified": "Wed, 30 Dec 2026 05:04:07 GMT",
+  "checkedAt": "2026-12-31T13:10:36.946Z",
+  "exportLastModified": "Thu, 31 Dec 2026 05:03:36 GMT",
   "source": "https://heisse-preise.io/data/latest-canonical.json",
   "note": "Nur Quellenprüfung. Preisänderungsdatum und Exportdatum sind keine bestätigten Beobachtungszeitpunkte. Keine Preise übernommen.",
   "stores": {
     "billa": {
       "country": "AT",
       "products": 20067,
-      "notMarkedUnavailable": 10659,
-      "latestPriceChange": "2026-12-30"
+      "notMarkedUnavailable": 10634,
+      "latestPriceChange": "2026-12-31"
     },
     "spar": {
       "country": "AT",
@@ -91,10 +91,41 @@
   },
   "comparison": {
     "directFetchedAt": "2026-12-30T12:54:54.043Z",
-    "samePack": 9571,
-    "samePrice": 9571,
-    "differentPrice": 0,
+    "samePack": 9545,
+    "samePrice": 9495,
+    "differentPrice": 50,
     "conditionalSkipped": 389,
-    "examples": []
+    "examples": [
+      {
+        "id": "00-577998",
+        "name": "BILLA Blütenhonig",
+        "exportCents": 798,
+        "directCents": 649
+      },
+      {
+        "id": "00-714996",
+        "name": "BILLA Cremehonig",
+        "exportCents": 798,
+        "directCents": 649
+      },
+      {
+        "id": "00-578752",
+        "name": "BILLA Französischer Camembert",
+        "exportCents": 279,
+        "directCents": 249
+      },
+      {
+        "id": "00-865980",
+        "name": "BILLA Genusswelt Girasoli Lachs, Mascarpone & Dill",
+        "exportCents": 299,
+        "directCents": 359
+      },
+      {
+        "id": "00-514066",
+        "name": "BILLA Genusswelt Gänseleberparfait",
+        "exportCents": 799,
+        "directCents": 999
+      }
+    ]
   }
 }
