@@ -15,7 +15,7 @@ export function createViewNavigation(initial: View, commit: (next: View) => void
     entrance?.cancel();
   }
   return {
-    navigate(next: View) {
+    navigate(next: View, withMotion = true) {
       if (next === target) return;
       target = next;
       const id = ++request;
@@ -25,7 +25,7 @@ export function createViewNavigation(initial: View, commit: (next: View) => void
         shown = next;
         commit(next);
       };
-      if (next === shown || reducedMotion()) { update(); return; }
+      if (next === shown || reducedMotion() || !withMotion) { update(); return; }
       if (typeof document.startViewTransition === "function") {
         try {
           const transition = document.startViewTransition(update);

@@ -35,6 +35,15 @@ describe("Ansichtswechsel", () => {
     createViewNavigation("markets", commit).navigate("split");
     expect(commit).toHaveBeenCalledWith("split"); expect(pending).toHaveLength(0); expect(animate).not.toHaveBeenCalled();
   });
+  it("wechselt bei langen Listen ohne Snapshot und verwirft noch ausstehende Übergänge", () => {
+    const { pending, animate, skip } = platform(); const commit = vi.fn();
+    const navigation = createViewNavigation("markets", commit);
+    navigation.navigate("list");
+    navigation.navigate("compare", false);
+    pending[0]();
+    expect(commit.mock.calls).toEqual([["compare"]]);
+    expect(pending).toHaveLength(1); expect(skip).toHaveBeenCalled(); expect(animate).not.toHaveBeenCalled();
+  });
   it("behält ohne View Transitions sofortige Navigation und einen kleinen Eingangseffekt", () => {
     const { animate } = platform(false, false); const commit = vi.fn();
     createViewNavigation("markets", commit).navigate("list");
