@@ -1,14 +1,14 @@
 {
-  "checkedAt": "2027-01-01T16:58:44.040Z",
-  "exportLastModified": "Fri, 01 Jan 2027 05:07:15 GMT",
+  "checkedAt": "2027-01-02T12:18:31.228Z",
+  "exportLastModified": "Sat, 02 Jan 2027 05:07:25 GMT",
   "source": "https://heisse-preise.io/data/latest-canonical.json",
   "note": "Nur Quellenprüfung. Preisänderungsdatum und Exportdatum sind keine bestätigten Beobachtungszeitpunkte. Keine Preise übernommen.",
   "stores": {
     "billa": {
       "country": "AT",
       "products": 20067,
-      "notMarkedUnavailable": 10613,
-      "latestPriceChange": "2027-01-01"
+      "notMarkedUnavailable": 10614,
+      "latestPriceChange": "2027-01-02"
     },
     "spar": {
       "country": "AT",
@@ -92,9 +92,34 @@
   "comparison": {
     "directFetchedAt": "2027-01-01T13:43:56.557Z",
     "samePack": 9532,
-    "samePrice": 9532,
-    "differentPrice": 0,
+    "samePrice": 9528,
+    "differentPrice": 4,
     "conditionalSkipped": 384,
-    "examples": []
+    "examples": [
+      {
+        "id": "00-726789",
+        "name": "Clever Heringsfilet in Dill-Sahnesauce",
+        "exportCents": 269,
+        "directCents": 239
+      },
+      {
+        "id": "00-726790",
+        "name": "Clever Heringsfilet in Sahnesauce",
+        "exportCents": 269,
+        "directCents": 239
+      },
+      {
+        "id": "00-516386",
+        "name": "Clever Heringssalat Klassisch",
+        "exportCents": 189,
+        "directCents": 199
+      },
+      {
+        "id": "00-516366",
+        "name": "Clever Heringssalat Rote Rübe",
+        "exportCents": 189,
+        "directCents": 199
+      }
+    ]
   }
 }
